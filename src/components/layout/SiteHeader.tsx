@@ -46,6 +46,7 @@ export function SiteHeader() {
     { href: "/results", label: "Results" },
     { href: "/eligibility-checker", label: dict.nav.eligibility, icon: Sparkles },
     { href: "/tools", label: dict.nav.tools, icon: Wrench },
+    { href: "/blogs", label: "Guides" },
     { href: "/dashboard", label: dict.nav.dashboard, icon: Bookmark },
   ];
 

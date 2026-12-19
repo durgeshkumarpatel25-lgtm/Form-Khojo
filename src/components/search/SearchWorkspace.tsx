@@ -5,6 +5,7 @@ import { Filter, RotateCcw } from "lucide-react";
 import { OpportunityCard } from "@/components/opportunities/OpportunityCard";
 import { HeroSearchBar } from "@/components/search/HeroSearchBar";
 import { INDIAN_STATES, QUALIFICATIONS_LIST } from "@/data/sample-opportunities";
+import { getDistrictsForState } from "@/data/india-states-districts";
 import type { OpportunityRecord, SearchResult } from "@/lib/types";
 
 export function SearchWorkspace({
@@ -161,10 +162,13 @@ export function SearchWorkspace({
             <select
               aria-label="State"
               value={state}
-              onChange={(e) => setState(e.target.value)}
+              onChange={(e) => {
+                setState(e.target.value);
+                setDistrict("");
+              }}
               className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
             >
-              <option value="All">All States & UTs</option>
+              <option value="All">All States &amp; UTs (36)</option>
               {INDIAN_STATES.map((st) => (
                 <option key={st} value={st}>
                   {st}
@@ -172,14 +176,30 @@ export function SearchWorkspace({
               ))}
             </select>
 
-            <input
-              type="text"
-              value={district}
-              onChange={(e) => setDistrict(e.target.value)}
-              placeholder="District (e.g. Raipur, Noida)"
-              aria-label="District"
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
-            />
+            {getDistrictsForState(state).length > 0 ? (
+              <select
+                aria-label="District"
+                value={district}
+                onChange={(e) => setDistrict(e.target.value)}
+                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+              >
+                <option value="">All Districts in {state}</option>
+                {getDistrictsForState(state).map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                value={district}
+                onChange={(e) => setDistrict(e.target.value)}
+                placeholder="District (e.g. Raipur, Noida)"
+                aria-label="District"
+                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+              />
+            )}
 
             <select
               aria-label="Qualification"

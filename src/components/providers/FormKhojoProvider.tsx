@@ -67,6 +67,12 @@ export function FormKhojoProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage read errors in restricted browsers
     }
+
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Ignore registration issues in unsupported/private contexts
+      });
+    }
   }, []);
 
   const setLanguage = useCallback((code: string) => {

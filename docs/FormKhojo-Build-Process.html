@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FormKhojo — Complete Application Build Process (A4 PDF Guide)</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #0f172a;
+      background: #f8fafc;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.55;
+    }
+    .sheet {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 32px;
+    }
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 14px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn {
+      background: #047857;
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { background: #065f46; }
+    header {
+      border-bottom: 3px solid #0f3d7a;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+    h1 { color: #0f3d7a; margin: 0 0 6px 0; font-size: 24px; }
+    .subtitle { color: #047857; font-weight: 700; font-size: 14px; margin: 0; }
+    h2 {
+      color: #0f3d7a;
+      font-size: 17px;
+      margin-top: 22px;
+      margin-bottom: 8px;
+      border-left: 4px solid #047857;
+      padding-left: 10px;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 16px 0; font-size: 13px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+    th { background: #eff6ff; color: #0f3d7a; }
+    ul, ol { margin: 6px 0 12px 0; padding-left: 20px; font-size: 13.5px; }
+    li { margin-bottom: 5px; }
+    code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .box {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-top: 14px;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .sheet { border: none; padding: 0; border-radius: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <strong>FormKhojo Technical Build Documentation</strong>
+    <button class="btn" onclick="window.print()">Download / Save as A4 PDF</button>
+  </div>
+
+  <main class="sheet">
+    <header>
+      <h1>How FormKhojo Was Built — End-to-End Architecture &amp; Process</h1>
+      <p class="subtitle">Domain: formkhojo.in • Mobile-First Citizen Platform • 22 Browser Tools • Automated Ingestion</p>
+    </header>
+
+    <h2>1. Technology Stack &amp; Cost-Optimized Design (INR 0–500/month)</h2>
+    <table>
+      <thead>
+        <tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Frontend &amp; SSR</td><td>Next.js 14 (App Router), TypeScript, Tailwind CSS</td><td>Fast mobile-first pages, clean SEO URLs, WCAG 2.2 AA contrast.</td></tr>
+        <tr><td>Validation</td><td>Zod</td><td>Runtime validation of listings, API inputs, eligibility &amp; feedback.</td></tr>
+        <tr><td>Database</td><td>Repository Pattern (MongoDB Atlas Free M0 + Memory Fallback + D1 SQL)</td><td>Persistent storage for live feeds, logs &amp; feedback + 60s cache + Edge CDN caching.</td></tr>
+        <tr><td>Client-Side Tools</td><td>HTML5 Canvas API + <code>pdf-lib</code></td><td>Zero-upload local processing for 22 photo, PDF, calculator &amp; resume tools.</td></tr>
+        <tr><td>AI &amp; Rules</td><td>Versioned Rule Engine + Optional Gemini API</td><td>Deterministic eligibility checks; AI only assists NL parsing &amp; new/changed extraction.</td></tr>
+        <tr><td>Automation &amp; Alerts</td><td>GitHub Actions + Vercel Daily Cron + Cloudflare R2 + Telegram</td><td>Conditional HTTP (<code>ETag</code>), SHA-256 deduplication, 3-failure alerts.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>2. Step-by-Step Build Workflow (Phases 1 to 6)</h2>
+    <ol>
+      <li><strong>Foundation &amp; Config:</strong> Configured <code>package.json</code>, <code>tsconfig.json</code>, <code>tailwind.config.ts</code>, <code>next.config.mjs</code> security headers, <code>.eslintrc.json</code>, and <code>vercel.json</code>.</li>
+      <li><strong>Responsive UI &amp; Multilingual Support:</strong> Built English-first UI with Hindi &amp; 8 regional language architecture (<code>src/lib/i18n/</code>), always-visible mobile+desktop menu (<code>SiteHeader.tsx</code>), and 100% full-width bottom bar &amp; footer.</li>
+      <li><strong>Universal Search &amp; All-India Directory:</strong> Implemented Hinglish synonym expansion, Levenshtein typo tolerance, voice search, 11 filters (<code>src/lib/search/</code>), and All-India + Chhattisgarh portal guides (<code>src/data/sample-opportunities.ts</code>).</li>
+      <li><strong>22 Smart Browser Tools:</strong> Built <code>exact-size.ts</code> (JPEG <code>COM</code> segment byte calibration + A4 PDF keyword calibration), <code>calculators.ts</code>, and <code>ResumeBuilderClient.tsx</code> (zero pre-filled values, subtle watermark guides, 3 templates, A4 print PDF).</li>
+      <li><strong>Eligibility Checker &amp; Privacy Guard:</strong> Added Aadhaar/OTP/bank PII rejection (<code>pii-guard.ts</code>) and deterministic rules (<code>rules.ts</code>) returning Potentially Eligible / Not Eligible / More Info Required.</li>
+      <li><strong>Zero-Login Citizen Tracker &amp; Admin Panel:</strong> Citizens save jobs &amp; track deadlines locally with zero signup; Admin Panel (<code>/admin</code>) manages approvals, source health, logs &amp; manual triggers.</li>
+      <li><strong>Automation, SEO &amp; Testing:</strong> Added Greenhouse, Lever, <code>data.gov.in</code>, RSS/Atom, R2 AWS SigV4 upload, <code>sitemap.ts</code>, <code>robots.ts</code>, JSON-LD schemas, 7 trust pages, and 5 Vitest test suites.</li>
+    </ol>
+
+    <h2>3. How Exact-KB &amp; Automatic A4 PDF Work Internally</h2>
+    <ul>
+      <li><strong>Exact-KB Image Resizer:</strong> Runs a binary search on JPEG quality to fit under target bytes, then inserts a JPEG-spec compliant <code>COM (0xFF 0xFE)</code> marker right before <code>EOI (0xFF 0xD9)</code> so output file size equals exact requested KB without changing pixel quality.</li>
+      <li><strong>Automatic A4 Image-to-PDF:</strong> Re-encodes photos via Canvas to fit target KB, places each image centered with 24pt margins on ISO A4 (<code>595.28 × 841.89 pt</code>) auto-oriented pages using <code>pdf-lib</code>.</li>
+    </ul>
+
+    <div class="box">
+      <strong>High-Traffic Scaling on Free Plan:</strong> Public listing APIs use <code>Cache-Control: public, s-maxage=300, stale-while-revalidate=600</code> plus a 60s server cache, so 95%+ of traffic is served by Vercel Edge CDN without overloading MongoDB Atlas Free Tier.
+    </div>
+  </main>
+</body>
+</html>

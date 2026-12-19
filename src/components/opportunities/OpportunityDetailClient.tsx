@@ -51,10 +51,15 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
   const howToApply =
     isHindi && item.howToApplyStepsHi ? item.howToApplyStepsHi : item.howToApplySteps;
 
+  const originUrl =
+    typeof window !== "undefined"
+      ? window.location.origin
+      : process.env.NEXT_PUBLIC_SITE_URL || "https://form-khojo.vercel.app";
+
   const shareText = encodeURIComponent(
     `${title}\n${organization}\nLast Date: ${
       item.applicationDeadline || "Check Official Notice"
-    }\nDetails: https://formkhojo.in/jobs/${item.slug}`
+    }\nDetails: ${originUrl}/jobs/${item.slug}`
   );
 
   function handleSetReminder() {

@@ -55,6 +55,11 @@ export function SiteFooter() {
                   Answer Keys
                 </Link>
               </li>
+              <li>
+                <Link href="/blogs" className="hover:text-brand-blue hover:underline">
+                  Citizen Guides &amp; Blogs
+                </Link>
+              </li>
             </ul>
           </div>
 

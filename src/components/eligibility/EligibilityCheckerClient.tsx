@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, ExternalLink, HelpCircle, ShieldAlert, Sparkles } from "lucide-react";
 import { useFormKhojo } from "@/components/providers/FormKhojoProvider";
@@ -10,6 +10,14 @@ import type { EligibilityRuleEvaluation } from "@/lib/types";
 export function EligibilityCheckerClient() {
   const { language } = useFormKhojo();
   const isHindi = language === "hi";
+  const [focusSlug, setFocusSlug] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      setFocusSlug(sp.get("focus") || "");
+    }
+  }, []);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [naturalLanguageQuery, setNaturalLanguageQuery] = useState("");
@@ -320,7 +328,14 @@ export function EligibilityCheckerClient() {
             </span>
           </div>
 
-          {results.map((item) => {
+          {[...results]
+            .sort((a, b) => {
+              if (focusSlug && a.opportunitySlug === focusSlug) return -1;
+              if (focusSlug && b.opportunitySlug === focusSlug) return 1;
+              return 0;
+            })
+            .map((item) => {
+            const isFocused = Boolean(focusSlug && item.opportunitySlug === focusSlug);
             const badgeStyle =
               item.status === "POTENTIALLY_ELIGIBLE"
                 ? "bg-emerald-100 text-emerald-950 border-emerald-300"
@@ -336,7 +351,17 @@ export function EligibilityCheckerClient() {
                   : "More Information Required";
 
             return (
-              <article key={item.ruleId} className="rounded-2xl border border-slate-200 bg-white p-5">
+              <article
+                key={item.ruleId}
+                className={`rounded-2xl border bg-white p-5 ${
+                  isFocused ? "border-2 border-brand-blue ring-2 ring-blue-100" : "border-slate-200"
+                }`}
+              >
+                {isFocused && (
+                  <div className="mb-2 inline-block rounded-full bg-brand-blue px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    Focused Opportunity Rule
+                  </div>
+                )}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="text-lg font-bold text-slate-900">

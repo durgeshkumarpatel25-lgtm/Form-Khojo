@@ -4,26 +4,22 @@ import React from "react";
 
 /**
  * Monetization Infrastructure Component.
- * Strictly kept away from Apply/Download buttons. Renders an AdSense unit ONLY
- * when NEXT_PUBLIC_ADSENSE_CLIENT is configured; never shows misleading fake ads.
+ * Kept strictly away from Apply/Download buttons. Renders nothing until
+ * NEXT_PUBLIC_ADSENSE_CLIENT is configured so live visitors see a clean UI.
  */
 export function AdSlot({ slotId, label = "Advertisement" }: { slotId: string; label?: string }) {
   const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
 
   if (!client) {
-    return (
-      <aside
-        aria-label="Ad space placeholder"
-        className="my-6 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-center text-xs text-slate-500"
-      >
-        {label} Slot ({slotId}) — Configure <code>NEXT_PUBLIC_ADSENSE_CLIENT</code> after site
-        approval to activate.
-      </aside>
-    );
+    return null;
   }
 
   return (
-    <aside aria-label={label} className="my-6 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+    <aside
+      aria-label={label}
+      data-slot={slotId}
+      className="my-6 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center"
+    >
       <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
         {label}
       </div>

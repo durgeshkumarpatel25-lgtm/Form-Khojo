@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { CITIZEN_BLOG_GUIDES } from "@/data/blogs";
 import { INDIAN_STATES } from "@/data/sample-opportunities";
 import { repository } from "@/lib/db/repository";
 import { getSiteBaseUrl } from "@/lib/seo/metadata";
@@ -22,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/results",
     "/answer-keys",
     "/tools",
+    "/blogs",
     "/eligibility-checker",
     "/about",
     "/contact",
@@ -51,6 +53,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  const blogRoutes = CITIZEN_BLOG_GUIDES.map((b) => ({
+    url: `${baseUrl}/blogs/${b.slug}`,
+    lastModified: new Date(b.publishedDate),
+    changeFrequency: "weekly" as const,
+    priority: 0.75,
+  }));
+
   const opportunities = await repository.listOpportunities();
   const oppRoutes = opportunities.map((o) => ({
     url: `${baseUrl}/jobs/${o.slug}`,
@@ -59,5 +68,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  return [...staticRoutes, ...toolRoutes, ...stateRoutes, ...oppRoutes];
+  return [...staticRoutes, ...toolRoutes, ...stateRoutes, ...blogRoutes, ...oppRoutes];
 }
