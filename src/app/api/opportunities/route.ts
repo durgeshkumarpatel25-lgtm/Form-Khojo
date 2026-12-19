@@ -4,6 +4,8 @@ import { getAutocompleteSuggestions, searchOpportunities } from "@/lib/search/en
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 import type { JobType, OpportunityCategory, SectorType } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   const ip = getClientIp(request);
   const rl = checkRateLimit(`api:opportunities:${ip}`, 90, 60_000);

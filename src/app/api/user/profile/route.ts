@@ -3,6 +3,8 @@ import { getCurrentSession, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { repository } from "@/lib/db/repository";
 import type { TrackedOpportunity } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const session = await getCurrentSession();
   if (!session) {

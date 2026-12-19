@@ -3,6 +3,8 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { repository } from "@/lib/db/repository";
 import { isDeadlineExpiredIst } from "@/lib/utils/date";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const session = await getCurrentSession();
   if (!session || (session.role !== "admin" && session.role !== "reviewer")) {
