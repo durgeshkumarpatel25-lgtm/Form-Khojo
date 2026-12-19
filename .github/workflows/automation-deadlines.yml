@@ -1,0 +1,22 @@
+name: Automation - Deadline Expiry Checks (Every 15 Minutes)
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check-deadlines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci
+      - name: Check Asia/Kolkata Deadlines
+        env:
+          DB_ADAPTER: ${{ secrets.DB_ADAPTER }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: npm run automation:deadlines

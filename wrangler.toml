@@ -1,0 +1,28 @@
+# Cloudflare Workers / OpenNext / D1 / R2 Configuration for FormKhojo
+name = "formkhojo-web"
+compatibility_date = "2025-01-15"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+NEXT_PUBLIC_SITE_URL = "https://formkhojo.in"
+NEXT_PUBLIC_DATA_MODE = "sample"
+APP_TIMEZONE = "Asia/Kolkata"
+SNAPSHOT_RETENTION_DAYS = "30"
+AI_DAILY_TOKEN_LIMIT = "150000"
+
+# Bind Cloudflare D1 if using D1 instead of or alongside MongoDB Atlas
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "formkhojo-db"
+# database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Bind Cloudflare R2 for private HTML/PDF snapshots & verified PDF caching
+# [[r2_buckets]]
+# binding = "SNAPSHOTS_BUCKET"
+# bucket_name = "formkhojo-snapshots"
+
+# Scheduled Cron Triggers (UTC)
+# - Every 15 mins: deadline expiry checks
+# - Every 3 hours: govt jobs, admit cards, results
+# [triggers]
+# crons = ["*/15 * * * *", "0 */3 * * *"]

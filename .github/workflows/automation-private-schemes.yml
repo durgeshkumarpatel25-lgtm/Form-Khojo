@@ -1,0 +1,26 @@
+name: Automation - Private Jobs (6h) & Schemes (24h)
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  ingest-private-and-schemes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci
+      - name: Run Private Jobs & Schemes Pipeline
+        env:
+          DB_ADAPTER: ${{ secrets.DB_ADAPTER }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          GREENHOUSE_BOARD_TOKENS: ${{ secrets.GREENHOUSE_BOARD_TOKENS }}
+          DATA_GOV_IN_API_KEY: ${{ secrets.DATA_GOV_IN_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: npx tsx scripts/automation/run-pipeline.ts --source=src-greenhouse,src-myscheme,src-nsp

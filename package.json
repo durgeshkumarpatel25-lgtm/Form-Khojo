@@ -1,0 +1,44 @@
+{
+  "name": "formkhojo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FormKhojo (formkhojo.in) - Mobile-first Indian digital assistance platform for jobs, schemes, scholarships, admissions, results, and free citizen tools.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "automation:run": "tsx scripts/automation/run-pipeline.ts",
+    "automation:deadlines": "tsx scripts/automation/check-deadlines.ts",
+    "db:d1:init": "wrangler d1 execute formkhojo-db --file=./db/d1/schema.sql"
+  },
+  "dependencies": {
+    "lucide-react": "^0.475.0",
+    "mongodb": "^6.13.0",
+    "next": "14.2.25",
+    "pdf-lib": "^1.17.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "14.2.25",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
