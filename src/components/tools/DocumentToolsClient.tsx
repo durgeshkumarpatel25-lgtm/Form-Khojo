@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { CheckSquare, Copy, Printer } from "lucide-react";
+import { ResumeBuilderClient } from "@/components/tools/ResumeBuilderClient";
 import { SmartTextAnalyzer } from "@/lib/tools/calculators";
 
 type DocToolMode =
@@ -12,7 +13,7 @@ type DocToolMode =
 
 export function DocumentToolsClient({ mode }: { mode: DocToolMode }) {
   if (mode === "document-checklist") return <DocumentChecklistTool />;
-  if (mode === "resume-builder") return <ResumeBuilderTool />;
+  if (mode === "resume-builder") return <ResumeBuilderClient />;
   if (mode === "typing-word-counter") return <WordCounterTool />;
   return <ApplicationLetterTool />;
 }
@@ -104,139 +105,6 @@ function DocumentChecklistTool() {
       >
         <Printer className="h-5 w-5" /> Print / Save Checklist as PDF
       </button>
-    </div>
-  );
-}
-
-function ResumeBuilderTool() {
-  const [name, setName] = useState("Aarav Sharma");
-  const [phone, setPhone] = useState("+91 98XXXXXXXX");
-  const [email, setEmail] = useState("aarav.sharma@example.com");
-  const [location, setLocation] = useState("Raipur, Chhattisgarh");
-  const [objective, setObjective] = useState(
-    "Seeking an entry-level role where I can apply my computer skills, accuracy, and dedication to deliver reliable work."
-  );
-  const [education, setEducation] = useState(
-    "B.Sc / BCA (2025) — Pt. Ravishankar Shukla University (74%)\n12th (2022) — CGBSE (81%)\n10th (2020) — CGBSE (84%)"
-  );
-  const [skills, setSkills] = useState("MS Excel, Hindi & English Typing, Tally Prime, HTML/CSS");
-  const [experience, setExperience] = useState("6 Months Data Entry & Office Support Internship");
-
-  return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <div className="no-print space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-5">
-        <h2 className="text-base font-extrabold text-slate-900">Enter Resume Details (Local Only)</h2>
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Full Name"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
-        />
-        <div className="grid grid-cols-2 gap-2">
-          <input
-            type="text"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="Phone"
-            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
-          />
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email"
-            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
-          />
-        </div>
-        <input
-          type="text"
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          placeholder="City, State"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
-        />
-        <textarea
-          rows={3}
-          value={objective}
-          onChange={(e) => setObjective(e.target.value)}
-          placeholder="Career Objective"
-          className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm"
-        />
-        <textarea
-          rows={4}
-          value={education}
-          onChange={(e) => setEducation(e.target.value)}
-          placeholder="Education (one per line)"
-          className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm"
-        />
-        <input
-          type="text"
-          value={skills}
-          onChange={(e) => setSkills(e.target.value)}
-          placeholder="Skills (comma-separated)"
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
-        />
-        <textarea
-          rows={2}
-          value={experience}
-          onChange={(e) => setExperience(e.target.value)}
-          placeholder="Experience / Internship"
-          className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm"
-        />
-
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-emerald font-bold text-white hover:bg-brand-emerald-dark"
-        >
-          <Printer className="h-5 w-5" /> Print / Save Resume as PDF
-        </button>
-      </div>
-
-      <article className="rounded-2xl border border-slate-300 bg-white p-8 shadow-sm">
-        <header className="border-b-2 border-brand-blue pb-3">
-          <h2 className="text-2xl font-extrabold text-slate-900">{name}</h2>
-          <p className="mt-1 text-xs text-slate-700">
-            {location} • {phone} • {email}
-          </p>
-        </header>
-
-        <section className="mt-4">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-brand-blue">
-            Career Objective
-          </h3>
-          <p className="mt-1 text-sm text-slate-800">{objective}</p>
-        </section>
-
-        <section className="mt-4">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-brand-blue">
-            Education
-          </h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-800">
-            {education
-              .split("\n")
-              .filter(Boolean)
-              .map((line, i) => (
-                <li key={i}>{line}</li>
-              ))}
-          </ul>
-        </section>
-
-        <section className="mt-4">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-brand-blue">
-            Key Skills
-          </h3>
-          <p className="mt-1 text-sm text-slate-800">{skills}</p>
-        </section>
-
-        <section className="mt-4">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-brand-blue">
-            Experience / Projects
-          </h3>
-          <p className="mt-1 text-sm text-slate-800">{experience}</p>
-        </section>
-      </article>
     </div>
   );
 }

@@ -14,7 +14,7 @@ import { getMongoDb } from "./mongodb";
 export type DataMode = "sample" | "production";
 
 export function getDataMode(): DataMode {
-  return process.env.NEXT_PUBLIC_DATA_MODE === "production" ? "production" : "sample";
+  return process.env.NEXT_PUBLIC_DATA_MODE === "sample" ? "sample" : "production";
 }
 
 interface StoredUser extends UserProfile {
@@ -121,7 +121,7 @@ const DEFAULT_SOURCES: IngestionSource[] = [
   },
   {
     id: "src-greenhouse",
-    name: "Greenhouse Job Board Public API",
+    name: "Greenhouse Job Board Public API (All India)",
     priority: 5,
     kind: "employer_feed",
     category: "private-jobs",
@@ -130,6 +130,62 @@ const DEFAULT_SOURCES: IngestionSource[] = [
     enabled: true,
     permissionVerified: true,
     permissionNotes: "Public documented Greenhouse Job Board API (configure GREENHOUSE_BOARD_TOKENS).",
+    consecutiveFailures: 0,
+    lastStatus: "never_run",
+  },
+  {
+    id: "src-lever",
+    name: "Lever Public Postings API (All India)",
+    priority: 5,
+    kind: "employer_feed",
+    category: "private-jobs",
+    endpointUrl: "https://api.lever.co/v0/postings",
+    scheduleCron: "0 */6 * * *",
+    enabled: true,
+    permissionVerified: true,
+    permissionNotes: "Public documented Lever Postings JSON API (configure LEVER_COMPANY_SLUGS).",
+    consecutiveFailures: 0,
+    lastStatus: "never_run",
+  },
+  {
+    id: "src-datagov",
+    name: "data.gov.in Open Government Dataset API",
+    priority: 3,
+    kind: "open_dataset",
+    category: "schemes",
+    endpointUrl: "https://api.data.gov.in/resource",
+    scheduleCron: "0 2 * * *",
+    enabled: true,
+    permissionVerified: true,
+    permissionNotes: "Official Indian OGD API (configure DATA_GOV_IN_API_KEY & DATA_GOV_IN_RESOURCE_IDS).",
+    consecutiveFailures: 0,
+    lastStatus: "never_run",
+  },
+  {
+    id: "src-rss-india",
+    name: "Official RSS / Atom Feeds (All India & State Portals)",
+    priority: 2,
+    kind: "rss",
+    category: "government-jobs",
+    endpointUrl: "https://pib.gov.in",
+    scheduleCron: "0 */3 * * *",
+    enabled: true,
+    permissionVerified: true,
+    permissionNotes: "Official public RSS feeds (configure RSS_FEED_URLS).",
+    consecutiveFailures: 0,
+    lastStatus: "never_run",
+  },
+  {
+    id: "src-cgvyapam",
+    name: "Chhattisgarh CG Vyapam & CGPSC State Portal",
+    priority: 4,
+    kind: "permitted_webpage",
+    category: "government-jobs",
+    endpointUrl: "https://vyapamcg.cgstate.gov.in",
+    scheduleCron: "0 */3 * * *",
+    enabled: false,
+    permissionVerified: false,
+    permissionNotes: "Chhattisgarh state board; verify public notice feed permissions before enabling automated HTML fetch.",
     consecutiveFailures: 0,
     lastStatus: "never_run",
   },
@@ -154,7 +210,7 @@ const globalForDb = globalThis as unknown as { __formkhojoMemoryDb?: MemoryDatab
 function getMemoryDb(): MemoryDatabaseState {
   if (!globalForDb.__formkhojoMemoryDb) {
     globalForDb.__formkhojoMemoryDb = {
-      opportunities: getDataMode() === "sample" ? [...SAMPLE_OPPORTUNITIES] : [],
+      opportunities: [...SAMPLE_OPPORTUNITIES],
       sources: DEFAULT_SOURCES.map((s) => ({ ...s })),
       automationLogs: [],
       users: [],

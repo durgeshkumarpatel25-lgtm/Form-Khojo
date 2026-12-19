@@ -23,11 +23,6 @@ export function OpportunityCard({ item }: { item: OpportunityRecord }) {
             <span className="rounded-full bg-brand-blue-light px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-brand-blue">
               {item.category.replace("-", " ")}
             </span>
-            {item.isSampleData && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900">
-                SAMPLE
-              </span>
-            )}
             {item.isSponsored && (
               <span className="rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-800">
                 {item.sponsorLabel || "Sponsored"}

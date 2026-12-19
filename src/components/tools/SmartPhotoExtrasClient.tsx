@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Download, Printer, Upload } from "lucide-react";
+import { padJpegToExactBytes } from "@/lib/tools/exact-size";
 
 type ExtraPhotoMode = "photo-date-stamper" | "photo-sheet-maker";
 
@@ -71,32 +72,40 @@ function PhotoDateStamper() {
     ctx.font = "bold 18px Arial, sans-serif";
     ctx.fillText(`DOP: ${formattedDate}`, width / 2, height - 18);
 
-    let bestBlob: Blob | null = null;
-    let low = 0.2;
-    let high = 0.95;
-    for (let i = 0; i < 6; i++) {
+    let bestBytes: Uint8Array | null = null;
+    const desiredBytes = Math.max(4096, Math.round(targetKb * 1024));
+    let low = 0.1;
+    let high = 0.98;
+    for (let i = 0; i < 8; i++) {
       const mid = (low + high) / 2;
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, "image/jpeg", mid)
       );
       if (!blob) break;
-      if (blob.size <= targetKb * 1024) {
-        bestBlob = blob;
-        low = mid;
+      if (blob.size <= desiredBytes) {
+        bestBytes = new Uint8Array(await blob.arrayBuffer());
+        if (desiredBytes - blob.size < 4 && mid > 0.15) {
+          high = mid - 0.01;
+        } else {
+          low = mid;
+        }
       } else {
         high = mid;
       }
     }
-    if (!bestBlob) {
-      bestBlob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/jpeg", 0.3)
+    if (!bestBytes) {
+      const fallback = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", 0.25)
       );
+      if (fallback) bestBytes = new Uint8Array(await fallback.arrayBuffer());
     }
 
-    if (bestBlob) {
+    if (bestBytes) {
+      const exactBytes = padJpegToExactBytes(bestBytes, desiredBytes);
+      const finalBlob = new Blob([new Uint8Array(exactBytes)], { type: "image/jpeg" });
       if (outputUrl) URL.revokeObjectURL(outputUrl);
-      setOutputUrl(URL.createObjectURL(bestBlob));
-      setOutputKb(Number((bestBlob.size / 1024).toFixed(1)));
+      setOutputUrl(URL.createObjectURL(finalBlob));
+      setOutputKb(Number((finalBlob.size / 1024).toFixed(2)));
     }
   }
 

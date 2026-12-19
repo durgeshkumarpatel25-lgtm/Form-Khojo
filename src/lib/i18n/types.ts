@@ -10,8 +10,8 @@ export interface LanguagePackMeta {
 }
 
 export const SUPPORTED_LANGUAGES: LanguagePackMeta[] = [
-  { code: "hi", nativeName: "हिन्दी", englishName: "Hindi", status: "active", speechLocale: "hi-IN", fallback: "hi" },
   { code: "en", nativeName: "English", englishName: "English", status: "active", speechLocale: "en-IN", fallback: "en" },
+  { code: "hi", nativeName: "हिन्दी (Hindi)", englishName: "Hindi", status: "active", speechLocale: "hi-IN", fallback: "hi" },
   { code: "hne", nativeName: "छत्तीसगढ़ी", englishName: "Chhattisgarhi", status: "architecture_ready", speechLocale: "hi-IN", fallback: "hi" },
   { code: "bn", nativeName: "বাংলা", englishName: "Bengali", status: "architecture_ready", speechLocale: "bn-IN", fallback: "en" },
   { code: "ta", nativeName: "தமிழ்", englishName: "Tamil", status: "architecture_ready", speechLocale: "ta-IN", fallback: "en" },

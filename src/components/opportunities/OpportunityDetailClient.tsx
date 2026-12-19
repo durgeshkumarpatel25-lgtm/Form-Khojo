@@ -109,11 +109,6 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
           <span className="rounded-full bg-brand-emerald-light px-3 py-1 text-xs font-bold text-brand-emerald">
             {item.currentStage}
           </span>
-          {item.isSampleData && (
-            <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
-              SAMPLE / DEMO DATA
-            </span>
-          )}
         </div>
 
         <h1 className="mt-3 text-2xl font-extrabold text-slate-900 sm:text-3xl">{title}</h1>

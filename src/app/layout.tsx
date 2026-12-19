@@ -4,7 +4,6 @@ import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { FormKhojoProvider } from "@/components/providers/FormKhojoProvider";
-import { getDataMode } from "@/lib/db/repository";
 import { buildWebsiteSearchJsonLd } from "@/lib/seo/jsonld";
 import { getSiteBaseUrl } from "@/lib/seo/metadata";
 import "./globals.css";
@@ -34,11 +33,10 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const isSampleMode = getDataMode() === "sample";
   const websiteJsonLd = buildWebsiteSearchJsonLd();
 
   return (
-    <html lang="hi">
+    <html lang="en">
       <head>
         <script
           type="application/ld+json"
@@ -47,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="flex min-h-screen flex-col bg-white pb-16 text-slate-900 lg:pb-0">
         <FormKhojoProvider>
-          <SiteHeader isSampleMode={isSampleMode} />
+          <SiteHeader />
           <main id="main-content" className="flex-1">
             {children}
           </main>

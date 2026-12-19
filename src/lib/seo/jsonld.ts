@@ -92,3 +92,25 @@ export function buildWebsiteSearchJsonLd() {
     },
   };
 }
+
+export function buildToolJsonLd(tool: {
+  slug: string;
+  title: string;
+  description: string;
+}) {
+  const baseUrl = getSiteBaseUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: `${tool.title} — FormKhojo`,
+    url: `${baseUrl}/tools/${tool.slug}`,
+    description: tool.description,
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Any (Web Browser)",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "INR",
+    },
+  };
+}

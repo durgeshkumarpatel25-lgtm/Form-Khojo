@@ -7,7 +7,7 @@ import { DocumentToolsClient } from "@/components/tools/DocumentToolsClient";
 import { ImageToolsClient } from "@/components/tools/ImageToolsClient";
 import { PdfToolsClient } from "@/components/tools/PdfToolsClient";
 import { SmartPhotoExtrasClient } from "@/components/tools/SmartPhotoExtrasClient";
-import { buildBreadcrumbJsonLd } from "@/lib/seo/jsonld";
+import { buildBreadcrumbJsonLd, buildToolJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { TOOLS_CATALOG } from "@/lib/tools/catalog";
 
@@ -41,12 +41,17 @@ export default function ToolDetailPage({ params }: { params: { slug: string } })
     { name: "Free Tools", path: "/tools" },
     { name: tool.title, path: `/tools/${tool.slug}` },
   ]);
+  const toolJsonLd = buildToolJsonLd(tool);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(toolJsonLd) }}
       />
       <nav aria-label="Breadcrumb" className="no-print mb-4 text-sm text-slate-600">
         <Link href="/" className="hover:underline">

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none" role="img" aria-label="Image to PDF and Exact KB Tools">
+  <rect width="400" height="260" rx="20" fill="#F8FAFC"/>
+  <rect x="38" y="42" width="120" height="176" rx="14" fill="#FFFFFF" stroke="#0F3D7A" stroke-width="2.5"/>
+  <rect x="56" y="64" width="84" height="88" rx="8" fill="#DBEAFE"/>
+  <circle cx="82" cy="92" r="12" fill="#0F3D7A"/>
+  <path d="M62 140L88 112L110 132L124 118L136 140H62Z" fill="#047857"/>
+  <rect x="56" y="166" width="84" height="12" rx="6" fill="#0F3D7A"/>
+  <rect x="66" y="186" width="64" height="10" rx="5" fill="#94A3B8"/>
+  <path d="M178 130H224M224 130L212 118M224 130L212 142" stroke="#047857" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="242" y="42" width="120" height="176" rx="14" fill="#FFFFFF" stroke="#047857" stroke-width="2.5"/>
+  <rect x="260" y="64" width="84" height="24" rx="6" fill="#ECFDF5"/>
+  <text x="302" y="80" text-anchor="middle" fill="#047857" font-family="Arial, sans-serif" font-size="12" font-weight="bold">A4 PDF • 50KB</text>
+  <rect x="260" y="102" width="84" height="10" rx="5" fill="#CBD5E1"/>
+  <rect x="260" y="122" width="84" height="10" rx="5" fill="#CBD5E1"/>
+  <rect x="260" y="142" width="62" height="10" rx="5" fill="#CBD5E1"/>
+  <rect x="260" y="172" width="84" height="26" rx="8" fill="#0F3D7A"/>
+  <text x="302" y="189" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="11" font-weight="bold">DOWNLOAD</text>
+</svg>

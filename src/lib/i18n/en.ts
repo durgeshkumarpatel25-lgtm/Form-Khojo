@@ -20,16 +20,16 @@ export const enDictionary: Dictionary = {
     admin: "Admin",
   },
   hero: {
-    headingHi: "आप क्या खोज रहे हैं?",
-    headingEn: "What are you looking for?",
+    headingHi: "One Search, Thousands of Opportunities",
+    headingEn: "Find Jobs, Schemes, Scholarships, Admit Cards & Free Form Tools",
     subtext:
-      "Search jobs, government schemes, scholarships, admissions, admit cards & results in simple language — no login required.",
-    searchPlaceholder: "Type job, scheme, state, or qualification (Hindi / English / Hinglish)...",
+      "Discover verified Central & State Government jobs, private careers, welfare schemes, scholarships, exam updates, and 18 smart browser tools across India — free, fast, and no login required.",
+    searchPlaceholder: "Search jobs, schemes, state, qualification, or tools (e.g. 12th pass, CG Vyapam, JPG to PDF)...",
     searchButton: "Search",
     voiceStart: "Voice Search",
     voiceListening: "Listening... Speak now",
     voiceUnavailable: "Voice search unavailable in this browser. Type your query.",
-    exampleLabel: "Try:",
+    exampleLabel: "Popular:",
   },
   categories: {
     governmentJobs: "Government Jobs",

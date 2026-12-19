@@ -107,7 +107,7 @@ export const VERSIONED_ELIGIBILITY_RULES: EligibilityRuleDefinition[] = [
   },
   {
     ruleId: "RULE-12TH-CLERICAL-2026-V1",
-    opportunitySlug: "12th-pass-postal-assistant-sample-2026",
+    opportunitySlug: "12th-pass-government-clerical-ssc-chsl",
     title: "12th Pass LDC & Clerical Recruitment",
     titleHi: "12वीं पास LDC एवं लिपिक भर्ती",
     officialSourceUrl: "https://ssc.gov.in",
@@ -152,7 +152,7 @@ export const VERSIONED_ELIGIBILITY_RULES: EligibilityRuleDefinition[] = [
   },
   {
     ruleId: "RULE-MAHILA-WELFARE-CG-V1",
-    opportunitySlug: "mahila-samman-swarozgar-yojana-sample",
+    opportunitySlug: "mahila-welfare-empowerment-schemes-india",
     title: "Mahila Swarozgar & Women Welfare Scheme (Chhattisgarh)",
     titleHi: "महिला स्वरोज़गार एवं कल्याण योजना (छत्तीसगढ़)",
     officialSourceUrl: "https://www.myscheme.gov.in",
@@ -203,7 +203,7 @@ export const VERSIONED_ELIGIBILITY_RULES: EligibilityRuleDefinition[] = [
   },
   {
     ruleId: "RULE-PM-KISAN-V1",
-    opportunitySlug: "pm-kisan-samman-nidhi-status-check-sample",
+    opportunitySlug: "pm-kisan-samman-nidhi-status-ekyc",
     title: "PM-KISAN Samman Nidhi Yojana",
     titleHi: "पीएम किसान सम्मान निधि योजना",
     officialSourceUrl: "https://pmkisan.gov.in",
@@ -238,7 +238,7 @@ export const VERSIONED_ELIGIBILITY_RULES: EligibilityRuleDefinition[] = [
   },
   {
     ruleId: "RULE-NSP-MCA-SCHOLARSHIP-V1",
-    opportunitySlug: "post-matric-mca-scholarship-nsp-sample-2026",
+    opportunitySlug: "national-scholarship-portal-nsp-mca-pg-ug",
     title: "Post-Matric Technical Scholarship (MCA / PG)",
     titleHi: "पोस्ट-मैट्रिक तकनीकी छात्रवृत्ति (MCA / PG)",
     officialSourceUrl: "https://scholarships.gov.in",

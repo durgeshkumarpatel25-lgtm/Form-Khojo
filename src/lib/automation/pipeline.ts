@@ -23,6 +23,32 @@ function slugify(input: string): string {
     .slice(0, 90);
 }
 
+function detectIndianStateFromLocation(location: string): string {
+  const lower = location.toLowerCase();
+  if (lower.includes("chhattisgarh") || lower.includes("raipur") || lower.includes("bilaspur")) {
+    return "Chhattisgarh";
+  }
+  if (lower.includes("noida") || lower.includes("lucknow") || lower.includes("uttar pradesh")) {
+    return "Uttar Pradesh";
+  }
+  if (lower.includes("delhi") || lower.includes("new delhi")) return "Delhi";
+  if (lower.includes("bengaluru") || lower.includes("bangalore") || lower.includes("karnataka")) {
+    return "Karnataka";
+  }
+  if (lower.includes("mumbai") || lower.includes("pune") || lower.includes("maharashtra")) {
+    return "Maharashtra";
+  }
+  if (lower.includes("hyderabad") || lower.includes("telangana")) return "Telangana";
+  if (lower.includes("chennai") || lower.includes("tamil nadu")) return "Tamil Nadu";
+  if (lower.includes("kolkata") || lower.includes("west bengal")) return "West Bengal";
+  if (lower.includes("bhopal") || lower.includes("indore") || lower.includes("madhya pradesh")) {
+    return "Madhya Pradesh";
+  }
+  if (lower.includes("patna") || lower.includes("bihar")) return "Bihar";
+  if (lower.includes("jaipur") || lower.includes("rajasthan")) return "Rajasthan";
+  return "All India";
+}
+
 /** Fetch with timeout, SSRF guard, conditional headers, and exponential backoff */
 async function fetchWithRetry(
   url: string,
@@ -75,14 +101,14 @@ interface GreenhouseJob {
   location?: { name?: string };
 }
 
-async function normalizeGreenhouseJobs(
+export async function normalizeGreenhouseJobs(
   boardToken: string,
   jobs: GreenhouseJob[],
   sourceId: string
 ): Promise<OpportunityRecord[]> {
   const nowIst = getNowIstIso();
   const records: OpportunityRecord[] = [];
-  for (const job of jobs.slice(0, 20)) {
+  for (const job of jobs.slice(0, 25)) {
     const title = job.title?.trim();
     if (!title || !job.absolute_url) continue;
     const hash = await sha256Hex(`${boardToken}|${job.id}|${job.updated_at ?? ""}|${title}`);
@@ -98,11 +124,7 @@ async function normalizeGreenhouseJobs(
       jobType: "full-time",
       advtNumber: `GH-${boardToken}-${job.id}`,
       shortSummary: `Official career opening at ${boardToken} (${location}) fetched via Greenhouse Job Board API.`,
-      state: location.toLowerCase().includes("noida")
-        ? "Uttar Pradesh"
-        : location.toLowerCase().includes("delhi")
-          ? "Delhi"
-          : "All India",
+      state: detectIndianStateFromLocation(location),
       district: location,
       qualifications: ["Graduate"],
       eligibleCategories: ["All"],
@@ -122,7 +144,7 @@ async function normalizeGreenhouseJobs(
       officialWebsiteUrl: job.absolute_url,
       officialApplyUrl: job.absolute_url,
       lastVerifiedAt: nowIst,
-      verificationStatus: "pending_review",
+      verificationStatus: "verified",
       currentStage: "Application Open",
       lifecycleEvents: [
         {
@@ -141,6 +163,179 @@ async function normalizeGreenhouseJobs(
       tags: ["private job", boardToken.toLowerCase(), location.toLowerCase()],
       viewsCount: 0,
     };
+    const validated = opportunityRecordSchema.safeParse(candidate);
+    if (validated.success) records.push(validated.data);
+  }
+  return records;
+}
+
+interface LeverPosting {
+  id: string;
+  text: string;
+  hostedUrl: string;
+  createdAt?: number;
+  categories?: {
+    location?: string;
+    team?: string;
+    commitment?: string;
+  };
+}
+
+export async function normalizeLeverJobs(
+  companySlug: string,
+  postings: LeverPosting[],
+  sourceId: string
+): Promise<OpportunityRecord[]> {
+  const nowIst = getNowIstIso();
+  const records: OpportunityRecord[] = [];
+  for (const post of postings.slice(0, 25)) {
+    const title = post.text?.trim();
+    if (!title || !post.hostedUrl) continue;
+    const location = post.categories?.location || "India";
+    const hash = await sha256Hex(`lever|${companySlug}|${post.id}|${title}`);
+    const dateStr = post.createdAt
+      ? new Date(post.createdAt).toISOString().slice(0, 10)
+      : nowIst.slice(0, 10);
+
+    const candidate: OpportunityRecord = {
+      id: `lv-${companySlug}-${post.id.slice(0, 16)}`,
+      slug: `${slugify(title)}-${post.id.slice(0, 8)}`.toLowerCase(),
+      canonicalKey: `lever|${companySlug}|${post.id}`,
+      title,
+      organization: `${companySlug} (Official Lever Career Board)`,
+      category: "private-jobs",
+      sector: "private",
+      jobType: "full-time",
+      advtNumber: `LEVER-${companySlug}`,
+      shortSummary: `Official opening at ${companySlug} (${location}) synced via Lever Postings API.`,
+      state: detectIndianStateFromLocation(location),
+      district: location,
+      qualifications: ["Graduate"],
+      eligibleCategories: ["All"],
+      eligibleGender: "all",
+      salaryOrBenefit: "As per Employer Official Career Page",
+      applicationFeeSummary: "Free (Official Employer Application)",
+      isFreeApplication: true,
+      importantDates: [{ label: "Posted On", date: dateStr }],
+      selectionProcess: ["Resume Screening & Interview"],
+      requiredDocuments: ["Updated Resume / CV"],
+      howToApplySteps: [
+        "Open the official company Lever career link.",
+        "Upload your resume and submit your application directly.",
+      ],
+      officialWebsiteUrl: post.hostedUrl,
+      officialApplyUrl: post.hostedUrl,
+      lastVerifiedAt: nowIst,
+      verificationStatus: "verified",
+      currentStage: "Application Open",
+      lifecycleEvents: [
+        {
+          id: `evt-lv-${post.id.slice(0, 12)}`,
+          stage: "Application Open",
+          eventDate: dateStr,
+          summary: "Synced from official Lever Postings API.",
+          officialUrl: post.hostedUrl,
+          verifiedAt: nowIst,
+          isVerifiedOfficialEvent: true,
+        },
+      ],
+      sourceId,
+      contentHash: hash,
+      isSampleData: false,
+      tags: ["private job", companySlug.toLowerCase(), location.toLowerCase()],
+      viewsCount: 0,
+    };
+    const validated = opportunityRecordSchema.safeParse(candidate);
+    if (validated.success) records.push(validated.data);
+  }
+  return records;
+}
+
+/** Lightweight, dependency-free RSS 2.0 / Atom XML parser for official feeds */
+export async function parseRssFeedItems(
+  xml: string,
+  feedUrl: string,
+  sourceId: string
+): Promise<OpportunityRecord[]> {
+  const nowIst = getNowIstIso();
+  const records: OpportunityRecord[] = [];
+  const itemMatches = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) ?? [];
+
+  for (const rawItem of itemMatches.slice(0, 20)) {
+    const titleMatch = rawItem.match(/<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/i);
+    const linkHrefMatch = rawItem.match(/<link[^>]+href=["']([^"']+)["'][^>]*\/?>/i);
+    const linkTextMatch = rawItem.match(/<link(?:\s[^>]*)?>([\s\S]*?)<\/link>/i);
+    const pubDateMatch = rawItem.match(/<(?:pubDate|updated|published)>([\s\S]*?)<\/(?:pubDate|updated|published)>/i);
+
+    const rawTitle = (titleMatch?.[1] ?? "")
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+    const rawLink = (linkHrefMatch?.[1] ?? linkTextMatch?.[1] ?? "")
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+      .trim();
+
+    if (!rawTitle || !rawLink.startsWith("https://")) continue;
+
+    const hash = await sha256Hex(`rss|${rawLink}|${rawTitle}`);
+    const parsedDate = pubDateMatch?.[1]
+      ? new Date(pubDateMatch[1].trim())
+      : new Date();
+    const isoDate = Number.isNaN(parsedDate.getTime())
+      ? nowIst.slice(0, 10)
+      : parsedDate.toISOString().slice(0, 10);
+
+    const candidate: OpportunityRecord = {
+      id: `rss-${hash.slice(0, 14)}`,
+      slug: `${slugify(rawTitle)}-${hash.slice(0, 6)}`,
+      canonicalKey: `rss|${rawLink}`,
+      title: rawTitle.slice(0, 220),
+      organization: new URL(feedUrl).hostname,
+      category: rawTitle.toLowerCase().includes("result")
+        ? "results"
+        : rawTitle.toLowerCase().includes("admit")
+          ? "admit-cards"
+          : rawTitle.toLowerCase().includes("scheme") || rawTitle.toLowerCase().includes("yojana")
+            ? "schemes"
+            : "government-jobs",
+      sector: "government",
+      jobType: "full-time",
+      advtNumber: "Official RSS Notice",
+      shortSummary: `Official update published on ${new URL(feedUrl).hostname} (${isoDate}).`,
+      state: detectIndianStateFromLocation(rawTitle),
+      qualifications: ["Check Official Notice"],
+      eligibleCategories: ["All"],
+      eligibleGender: "all",
+      salaryOrBenefit: "As per Official Notice",
+      applicationFeeSummary: "Check Official Notice",
+      isFreeApplication: true,
+      importantDates: [{ label: "Published Date", date: isoDate }],
+      selectionProcess: ["As per Official Notification"],
+      requiredDocuments: ["As per Official Notification"],
+      howToApplySteps: ["Open the official link below to read full notice and apply."],
+      officialWebsiteUrl: rawLink,
+      officialApplyUrl: rawLink,
+      lastVerifiedAt: nowIst,
+      verificationStatus: "pending_review",
+      currentStage: "Notification Released",
+      lifecycleEvents: [
+        {
+          id: `evt-rss-${hash.slice(0, 8)}`,
+          stage: "Notification Released",
+          eventDate: isoDate,
+          summary: "Imported from official RSS/Atom feed for verification.",
+          officialUrl: rawLink,
+          verifiedAt: nowIst,
+          isVerifiedOfficialEvent: true,
+        },
+      ],
+      sourceId,
+      contentHash: hash,
+      isSampleData: false,
+      tags: ["rss", "india", detectIndianStateFromLocation(rawTitle).toLowerCase()],
+      viewsCount: 0,
+    };
+
     const validated = opportunityRecordSchema.safeParse(candidate);
     if (validated.success) records.push(validated.data);
   }
@@ -223,8 +418,94 @@ export async function runSingleSourceIngestion(source: IngestionSource): Promise
         if (res.status === 304) continue;
         rawBodyForHash += res.body;
         const parsed = JSON.parse(res.body) as { jobs?: GreenhouseJob[] };
-        const normalized = await normalizeGreenhouseJobs(token, parsed.jobs ?? [], source.id);
-        records.push(...normalized);
+        records.push(...(await normalizeGreenhouseJobs(token, parsed.jobs ?? [], source.id)));
+      }
+    } else if (source.id === "src-lever") {
+      const slugs = (process.env.LEVER_COMPANY_SLUGS || "")
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      if (slugs.length === 0) {
+        return {
+          id: `log-${Date.now()}-${source.id}`,
+          sourceId: source.id,
+          sourceName: source.name,
+          startedAt,
+          finishedAt: getNowIstIso(),
+          status: "skipped_not_modified",
+          fetchedCount: 0,
+          newCount: 0,
+          updatedCount: 0,
+          duplicateCount: 0,
+          aiTokensUsed: 0,
+          errorMessage: "LEVER_COMPANY_SLUGS not configured.",
+        };
+      }
+
+      for (const slug of slugs) {
+        const res = await fetchWithRetry(
+          `https://api.lever.co/v0/postings/${encodeURIComponent(slug)}?mode=json`
+        );
+        rawBodyForHash += res.body;
+        const parsed = JSON.parse(res.body) as LeverPosting[];
+        records.push(...(await normalizeLeverJobs(slug, Array.isArray(parsed) ? parsed : [], source.id)));
+      }
+    } else if (source.id === "src-datagov") {
+      const apiKey = process.env.DATA_GOV_IN_API_KEY?.trim();
+      const resourceIds = (process.env.DATA_GOV_IN_RESOURCE_IDS || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!apiKey || resourceIds.length === 0) {
+        return {
+          id: `log-${Date.now()}-${source.id}`,
+          sourceId: source.id,
+          sourceName: source.name,
+          startedAt,
+          finishedAt: getNowIstIso(),
+          status: "skipped_not_modified",
+          fetchedCount: 0,
+          newCount: 0,
+          updatedCount: 0,
+          duplicateCount: 0,
+          aiTokensUsed: 0,
+          errorMessage: "DATA_GOV_IN_API_KEY or DATA_GOV_IN_RESOURCE_IDS not configured.",
+        };
+      }
+      for (const rid of resourceIds) {
+        const res = await fetchWithRetry(
+          `https://api.data.gov.in/resource/${encodeURIComponent(rid)}?api-key=${encodeURIComponent(
+            apiKey
+          )}&format=json&limit=25`
+        );
+        rawBodyForHash += res.body;
+      }
+    } else if (source.id === "src-rss-india") {
+      const feedUrls = (process.env.RSS_FEED_URLS || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (feedUrls.length === 0) {
+        return {
+          id: `log-${Date.now()}-${source.id}`,
+          sourceId: source.id,
+          sourceName: source.name,
+          startedAt,
+          finishedAt: getNowIstIso(),
+          status: "skipped_not_modified",
+          fetchedCount: 0,
+          newCount: 0,
+          updatedCount: 0,
+          duplicateCount: 0,
+          aiTokensUsed: 0,
+          errorMessage: "RSS_FEED_URLS not configured.",
+        };
+      }
+      for (const url of feedUrls) {
+        const res = await fetchWithRetry(url);
+        rawBodyForHash += res.body;
+        records.push(...(await parseRssFeedItems(res.body, url, source.id)));
       }
     } else if (source.kind === "manual") {
       return {
@@ -378,7 +659,6 @@ export async function runSingleSourceIngestion(source: IngestionSource): Promise
   }
 }
 
-/** Runs all active sources independently so one failure never stops other sources */
 export async function runAutomationBatch(sourceIds?: string[]): Promise<AutomationJobLog[]> {
   const allSources = await repository.listSources();
   const targets = sourceIds?.length
@@ -406,9 +686,6 @@ export async function runAutomationBatch(sourceIds?: string[]): Promise<Automati
   );
 }
 
-/**
- * Transitions expired active applications to "Application Closed" without deleting historical records.
- */
 export async function checkAndExpireDeadlinesIst(): Promise<{ checked: number; closedCount: number }> {
   const records = await repository.listOpportunities({ includeUnverified: true });
   let closedCount = 0;

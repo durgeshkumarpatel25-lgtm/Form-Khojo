@@ -46,7 +46,7 @@ const STORAGE_KEYS = {
 };
 
 export function FormKhojoProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<string>("hi");
+  const [language, setLanguageState] = useState<string>("en");
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);

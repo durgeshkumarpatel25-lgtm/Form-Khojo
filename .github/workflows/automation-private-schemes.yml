@@ -15,12 +15,15 @@ jobs:
           node-version: "20"
           cache: "npm"
       - run: npm ci
-      - name: Run Private Jobs & Schemes Pipeline
+      - name: Run Private Jobs, Open Datasets & RSS Pipeline
         env:
           DB_ADAPTER: ${{ secrets.DB_ADAPTER }}
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
           GREENHOUSE_BOARD_TOKENS: ${{ secrets.GREENHOUSE_BOARD_TOKENS }}
+          LEVER_COMPANY_SLUGS: ${{ secrets.LEVER_COMPANY_SLUGS }}
           DATA_GOV_IN_API_KEY: ${{ secrets.DATA_GOV_IN_API_KEY }}
+          DATA_GOV_IN_RESOURCE_IDS: ${{ secrets.DATA_GOV_IN_RESOURCE_IDS }}
+          RSS_FEED_URLS: ${{ secrets.RSS_FEED_URLS }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
-        run: npx tsx scripts/automation/run-pipeline.ts --source=src-greenhouse,src-myscheme,src-nsp
+        run: npx tsx scripts/automation/run-pipeline.ts --source=src-greenhouse,src-lever,src-datagov,src-rss-india
