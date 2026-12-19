@@ -94,6 +94,7 @@ function WatermarkText({
 export function ResumeBuilderClient() {
   const [data, setData] = useState<ResumeState>(EMPTY_RESUME);
   const [hideWatermarksOnScreen, setHideWatermarksOnScreen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
 
   useEffect(() => {
     try {
@@ -190,9 +191,35 @@ export function ResumeBuilderClient() {
         </div>
       </div>
 
+      {/* Mobile/Tablet Tab Switcher (Side-by-Side automatically on Desktop xl+) */}
+      <div className="no-print grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-slate-100 p-1.5 xl:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileTab("edit")}
+          className={`min-h-[42px] rounded-xl text-xs font-extrabold ${
+            mobileTab === "edit" ? "bg-brand-blue text-white shadow-sm" : "text-slate-700"
+          }`}
+        >
+          1. Edit Details
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab("preview")}
+          className={`min-h-[42px] rounded-xl text-xs font-extrabold ${
+            mobileTab === "preview" ? "bg-brand-emerald text-white shadow-sm" : "text-slate-700"
+          }`}
+        >
+          2. Live A4 Preview
+        </button>
+      </div>
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left Form Inputs (All Empty — Watermark Placeholders Only) */}
-        <div className="no-print space-y-5 xl:col-span-5">
+        <div
+          className={`no-print space-y-5 xl:col-span-5 ${
+            mobileTab === "edit" ? "block" : "hidden xl:block"
+          }`}
+        >
           {/* 1. Personal Info */}
           <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-brand-blue">
@@ -574,7 +601,11 @@ export function ResumeBuilderClient() {
         </div>
 
         {/* Right Live A4 Preview Sheet with Subtle Watermarks Only */}
-        <div className="xl:col-span-7">
+        <div
+          className={`xl:col-span-7 ${
+            mobileTab === "preview" ? "block" : "hidden xl:block"
+          } print:block`}
+        >
           <div className="sticky top-20 rounded-2xl border border-slate-300 bg-white shadow-md print:border-0 print:shadow-none">
             {data.template === "modern-sidebar" ? (
               <div className="grid min-h-[780px] grid-cols-1 overflow-hidden rounded-2xl sm:grid-cols-12 print:grid-cols-12 print:rounded-none">

@@ -3,6 +3,7 @@ import React from "react";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { AdSenseScript } from "@/components/monetization/AdSenseScript";
 import { FormKhojoProvider } from "@/components/providers/FormKhojoProvider";
 import { buildWebsiteSearchJsonLd } from "@/lib/seo/jsonld";
 import { getSiteBaseUrl } from "@/lib/seo/metadata";
@@ -10,6 +11,7 @@ import "./globals.css";
 
 const siteUrl = getSiteBaseUrl();
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined;
+const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() || undefined;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -21,6 +23,7 @@ export const metadata: Metadata = {
     "FormKhojo (formkhojo.in) helps Indian citizens easily discover Government Jobs, Private Jobs, Schemes, Scholarships, Admit Cards, Results & Free Document Tools.",
   manifest: "/manifest.webmanifest",
   verification: googleVerification ? { google: googleVerification } : undefined,
+  other: adsenseClient ? { "google-adsense-account": adsenseClient } : undefined,
   openGraph: {
     type: "website",
     locale: "en_IN",
@@ -44,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="flex min-h-screen flex-col bg-white pb-16 text-slate-900 lg:pb-0">
+        <AdSenseScript />
         <FormKhojoProvider>
           <SiteHeader />
           <main id="main-content" className="flex-1">

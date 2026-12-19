@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -16,12 +16,16 @@ import {
 import { AdSlot } from "@/components/monetization/AdSlot";
 import { useFormKhojo } from "@/components/providers/FormKhojoProvider";
 import type { OpportunityRecord, UserApplicationStatus } from "@/lib/types";
+import { getCategoryActionLabels } from "@/lib/utils/category-labels";
 import { formatReadableDate } from "@/lib/utils/date";
 
 export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
   const { dict, language, isSaved, toggleSave, addReminder, upsertTracked } = useFormKhojo();
   const isHindi = language === "hi";
   const saved = isSaved(item.id);
+  const labels = getCategoryActionLabels(item.category, item.isFreeApplication, item.currentStage);
+  const primaryActionText = isHindi ? labels.primaryActionHi : labels.primaryActionEn;
+  const secondaryNoticeText = isHindi ? labels.secondaryNoticeHi : labels.secondaryNoticeEn;
 
   const [externalModal, setExternalModal] = useState<{
     open: boolean;
@@ -51,14 +55,18 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
   const howToApply =
     isHindi && item.howToApplyStepsHi ? item.howToApplyStepsHi : item.howToApplySteps;
 
-  const originUrl =
-    typeof window !== "undefined"
-      ? window.location.origin
-      : process.env.NEXT_PUBLIC_SITE_URL || "https://form-khojo.vercel.app";
+  const [originUrl, setOriginUrl] = useState(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://form-khojo.vercel.app"
+  );
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setOriginUrl(window.location.origin);
+    }
+  }, []);
 
   const shareText = encodeURIComponent(
-    `${title}\n${organization}\nLast Date: ${
-      item.applicationDeadline || "Check Official Notice"
+    `${title}\n${organization}\nLast Date: ${item.applicationDeadline || "Check Official Notice"
     }\nDetails: ${originUrl}/jobs/${item.slug}`
   );
 
@@ -152,12 +160,12 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
               setExternalModal({
                 open: true,
                 url: item.officialApplyUrl,
-                label: dict.detail.applyNow,
+                label: primaryActionText,
               })
             }
             className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-brand-emerald px-4 text-sm font-bold text-white shadow-sm hover:bg-brand-emerald-dark"
           >
-            {dict.detail.applyNow} <ExternalLink className="h-4 w-4" />
+            {primaryActionText} <ExternalLink className="h-4 w-4" />
           </button>
 
           <button
@@ -166,12 +174,12 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
               setExternalModal({
                 open: true,
                 url: item.officialNotificationPdfUrl || item.officialWebsiteUrl,
-                label: dict.detail.officialNotification,
+                label: secondaryNoticeText,
               })
             }
             className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-bold text-white shadow-sm hover:bg-brand-blue-dark"
           >
-            {dict.detail.officialNotification} <ExternalLink className="h-4 w-4" />
+            {secondaryNoticeText} <ExternalLink className="h-4 w-4" />
           </button>
         </div>
 
@@ -180,11 +188,10 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
           <button
             type="button"
             onClick={() => toggleSave(item.id)}
-            className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-4 text-sm font-semibold ${
-              saved
+            className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-4 text-sm font-semibold ${saved
                 ? "border-brand-emerald bg-brand-emerald-light text-brand-emerald"
                 : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
-            }`}
+              }`}
           >
             <Bookmark className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
             {saved ? dict.detail.saved : dict.detail.save}
@@ -233,35 +240,43 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
                 </dd>
               </div>
             ))}
-            <div className="flex justify-between gap-4 pt-1">
-              <dt className="text-slate-600">Application Deadline</dt>
-              <dd className="font-bold text-rose-700">
-                {formatReadableDate(item.applicationDeadline, isHindi ? "hi" : "en")}
-              </dd>
-            </div>
+            {item.applicationDeadline && (
+              <div className="flex justify-between gap-4 pt-1">
+                <dt className="text-slate-600">
+                  {labels.isPostExamDownload ? "Important Cutoff" : "Application Deadline"}
+                </dt>
+                <dd className="font-bold text-rose-700">
+                  {formatReadableDate(item.applicationDeadline, isHindi ? "hi" : "en")}
+                </dd>
+              </div>
+            )}
           </dl>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="text-lg font-extrabold text-brand-blue">
-            Eligibility, Age & Benefits
+            {labels.isPostExamDownload ? "Exam & Pay Matrix Summary" : "Eligibility, Age & Benefits"}
           </h2>
           <dl className="mt-3 space-y-2.5 text-sm">
             <div>
               <dt className="font-semibold text-slate-600">Qualification</dt>
               <dd className="font-bold text-slate-900">{item.qualifications.join(", ")}</dd>
             </div>
+            {(!labels.isPostExamDownload || item.minAge || item.maxAge) && (
+              <div>
+                <dt className="font-semibold text-slate-600">Age Limit &amp; Relaxation</dt>
+                <dd className="text-slate-900">
+                  {item.minAge || item.maxAge
+                    ? `${item.minAge ?? "18"} – ${item.maxAge ?? "As per rules"} years`
+                    : "As per official notification"}
+                  {ageRelaxation ? ` • ${ageRelaxation}` : ""}
+                </dd>
+              </div>
+            )}
             <div>
-              <dt className="font-semibold text-slate-600">Age Limit & Relaxation</dt>
-              <dd className="text-slate-900">
-                {item.minAge || item.maxAge
-                  ? `${item.minAge ?? "18"} – ${item.maxAge ?? "As per rules"} years`
-                  : "As per official notification"}
-                {ageRelaxation ? ` • ${ageRelaxation}` : ""}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-semibold text-slate-600">Salary / Scheme Benefit</dt>
+              <dt className="font-semibold text-slate-600">
+                {labels.isPostExamDownload ? "Post / Pay Scale" : "Salary / Scheme Benefit"}
+              </dt>
               <dd className="font-bold text-brand-emerald">{salaryOrBenefit}</dd>
             </div>
             {typeof item.totalVacancies === "number" && (
@@ -271,7 +286,9 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
               </div>
             )}
             <div>
-              <dt className="font-semibold text-slate-600">Application Fees</dt>
+              <dt className="font-semibold text-slate-600">
+                {labels.isPostExamDownload ? "Access / Download Fee" : "Application Fees"}
+              </dt>
               <dd className="text-slate-900">{feeSummary}</dd>
             </div>
           </dl>
@@ -293,7 +310,7 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
 
         <div id="required-documents" className="rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="text-lg font-extrabold text-brand-blue">
-            {dict.detail.requiredDocuments}
+            {isHindi ? labels.documentsHeadingHi : labels.documentsHeadingEn}
           </h2>
           <ul className="mt-3 space-y-2 text-sm text-slate-800">
             {requiredDocs.map((doc, i) => (
@@ -322,7 +339,9 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
 
       {/* Step-by-Step Instructions */}
       <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-extrabold text-brand-blue">{dict.detail.howToApply}</h2>
+        <h2 className="text-lg font-extrabold text-brand-blue">
+          {isHindi ? labels.stepsHeadingHi : labels.stepsHeadingEn}
+        </h2>
         <ol className="mt-3 list-decimal space-y-2.5 pl-5 text-sm text-slate-800 sm:text-base">
           {howToApply.map((step, i) => (
             <li key={i}>{step}</li>
@@ -380,11 +399,10 @@ export function OpportunityDetailClient({ item }: { item: OpportunityRecord }) {
               key={val}
               type="button"
               onClick={() => handleSaveTracker(val)}
-              className={`min-h-[40px] rounded-xl border px-3 text-xs font-bold ${
-                trackerStatus === val
+              className={`min-h-[40px] rounded-xl border px-3 text-xs font-bold ${trackerStatus === val
                   ? "border-brand-blue bg-brand-blue text-white"
                   : "border-slate-300 bg-white text-slate-800"
-              }`}
+                }`}
             >
               {label}
             </button>

@@ -192,12 +192,12 @@ export function SiteHeader() {
           </div>
         </div>
 
-        {/* Always-Visible Full-Width Navigation Menu Bar (Works Identically on Mobile & Desktop — No Hidden Menu!) */}
+        {/* Always-Visible Full-Width Navigation Menu Bar (3-col App Grid on Mobile, Sleek Row on Tablet/Desktop) */}
         <nav
           aria-label="Primary Navigation"
           className="w-full border-t border-slate-100 bg-slate-50/90"
         >
-          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-1.5 px-3 py-2 sm:px-6 lg:px-8">
+          <div className="mx-auto grid w-full max-w-7xl grid-cols-3 gap-1.5 px-3 py-2 sm:flex sm:flex-wrap sm:items-center sm:px-6 lg:px-8">
             {navLinks.map((item) => {
               const Icon = item.icon;
               const active =
@@ -206,14 +206,14 @@ export function SiteHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors sm:min-h-[38px] sm:px-3 sm:text-sm ${
+                  className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg px-2 py-1 text-center text-[11px] font-bold transition-colors sm:justify-start sm:px-3 sm:text-sm ${
                     active
                       ? "bg-brand-blue text-white shadow-sm"
                       : "bg-white text-slate-800 ring-1 ring-slate-200/80 hover:bg-brand-blue-light hover:text-brand-blue"
                   }`}
                 >
                   {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                 </Link>
               );
             })}

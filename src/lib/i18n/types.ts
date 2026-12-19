@@ -12,14 +12,14 @@ export interface LanguagePackMeta {
 export const SUPPORTED_LANGUAGES: LanguagePackMeta[] = [
   { code: "en", nativeName: "English", englishName: "English", status: "active", speechLocale: "en-IN", fallback: "en" },
   { code: "hi", nativeName: "हिन्दी (Hindi)", englishName: "Hindi", status: "active", speechLocale: "hi-IN", fallback: "hi" },
-  { code: "hne", nativeName: "छत्तीसगढ़ी", englishName: "Chhattisgarhi", status: "architecture_ready", speechLocale: "hi-IN", fallback: "hi" },
-  { code: "bn", nativeName: "বাংলা", englishName: "Bengali", status: "architecture_ready", speechLocale: "bn-IN", fallback: "en" },
-  { code: "ta", nativeName: "தமிழ்", englishName: "Tamil", status: "architecture_ready", speechLocale: "ta-IN", fallback: "en" },
-  { code: "te", nativeName: "తెలుగు", englishName: "Telugu", status: "architecture_ready", speechLocale: "te-IN", fallback: "en" },
-  { code: "mr", nativeName: "मराठी", englishName: "Marathi", status: "architecture_ready", speechLocale: "mr-IN", fallback: "hi" },
-  { code: "gu", nativeName: "ગુજરાતી", englishName: "Gujarati", status: "architecture_ready", speechLocale: "gu-IN", fallback: "en" },
-  { code: "kn", nativeName: "ಕನ್ನಡ", englishName: "Kannada", status: "architecture_ready", speechLocale: "kn-IN", fallback: "en" },
-  { code: "pa", nativeName: "ਪੰਜਾਬੀ", englishName: "Punjabi", status: "architecture_ready", speechLocale: "pa-IN", fallback: "hi" },
+  { code: "hne", nativeName: "छत्तीसगढ़ी", englishName: "Chhattisgarhi", status: "active", speechLocale: "hi-IN", fallback: "hi" },
+  { code: "bn", nativeName: "বাংলা", englishName: "Bengali", status: "active", speechLocale: "bn-IN", fallback: "en" },
+  { code: "ta", nativeName: "தமிழ்", englishName: "Tamil", status: "active", speechLocale: "ta-IN", fallback: "en" },
+  { code: "te", nativeName: "తెలుగు", englishName: "Telugu", status: "active", speechLocale: "te-IN", fallback: "en" },
+  { code: "mr", nativeName: "मराठी", englishName: "Marathi", status: "active", speechLocale: "mr-IN", fallback: "hi" },
+  { code: "gu", nativeName: "ગુજરાતી", englishName: "Gujarati", status: "active", speechLocale: "gu-IN", fallback: "en" },
+  { code: "kn", nativeName: "ಕನ್ನಡ", englishName: "Kannada", status: "active", speechLocale: "kn-IN", fallback: "en" },
+  { code: "pa", nativeName: "ਪੰਜਾਬੀ", englishName: "Punjabi", status: "active", speechLocale: "pa-IN", fallback: "hi" },
 ];
 
 export interface Dictionary {

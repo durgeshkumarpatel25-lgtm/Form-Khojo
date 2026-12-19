@@ -12,10 +12,12 @@ export function SearchWorkspace({
   initialQuery = "",
   initialCategory = "all",
   initialState = "All",
+  initialDeadlineWindow = "",
 }: {
   initialQuery?: string;
   initialCategory?: string;
   initialState?: string;
+  initialDeadlineWindow?: string;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory);
@@ -28,7 +30,7 @@ export function SearchWorkspace({
   const [minSalary, setMinSalary] = useState("");
   const [jobType, setJobType] = useState("");
   const [feeType, setFeeType] = useState("");
-  const [deadlineWindow, setDeadlineWindow] = useState("");
+  const [deadlineWindow, setDeadlineWindow] = useState(initialDeadlineWindow);
   const [sector, setSector] = useState("");
   const [showFilters, setShowFilters] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -36,7 +38,8 @@ export function SearchWorkspace({
 
   useEffect(() => {
     setQuery(initialQuery);
-  }, [initialQuery]);
+    setDeadlineWindow(initialDeadlineWindow);
+  }, [initialQuery, initialDeadlineWindow]);
 
   useEffect(() => {
     const controller = new AbortController();

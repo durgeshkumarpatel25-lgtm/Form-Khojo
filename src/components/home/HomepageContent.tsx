@@ -136,20 +136,36 @@ export function HomepageContent({ opportunities }: { opportunities: OpportunityR
           </div>
         </div>
 
-        {/* 3-Step Citizen Workflow */}
-        <div className="mt-6 grid grid-cols-1 gap-2.5 text-xs font-semibold text-slate-700 sm:grid-cols-3 sm:text-sm">
-          <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-sm">
+        {/* 4-Pill Platform Capabilities Strip */}
+        <div className="mt-6 grid grid-cols-2 gap-2.5 text-xs font-semibold text-slate-700 sm:grid-cols-4 sm:text-sm">
+          <Link
+            href="/state/chhattisgarh"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-sm hover:border-brand-blue"
+          >
             <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-blue" />
-            <span>1. {isHindi ? "आसानी से खोजें" : "Search Jobs, Schemes & Results"}</span>
-          </div>
-          <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-sm">
+            <span>36 States &amp; Districts</span>
+          </Link>
+          <Link
+            href="/tools"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-sm hover:border-brand-emerald"
+          >
             <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-emerald" />
-            <span>2. {isHindi ? "पात्रता व दस्तावेज़ तैयार करें" : "Prepare Exact-KB Docs & Resume"}</span>
-          </div>
-          <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-sm">
+            <span>{TOOLS_CATALOG.length} Free Smart Tools</span>
+          </Link>
+          <Link
+            href="/blogs"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-sm hover:border-brand-blue"
+          >
             <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-blue" />
-            <span>3. {isHindi ? "आधिकारिक वेबसाइट से भरें" : "Apply on Official Portal"}</span>
-          </div>
+            <span>Auto-Expiry &amp; Guides</span>
+          </Link>
+          <Link
+            href="/dashboard"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-sm hover:border-brand-emerald"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-emerald" />
+            <span>Zero Login Required</span>
+          </Link>
         </div>
       </section>
 

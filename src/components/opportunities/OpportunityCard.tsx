@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bookmark, Calendar, CheckCircle2, GraduationCap, MapPin } from "lucide-react";
 import { useFormKhojo } from "@/components/providers/FormKhojoProvider";
 import type { OpportunityRecord } from "@/lib/types";
+import { getCategoryActionLabels } from "@/lib/utils/category-labels";
 import { daysUntilDeadlineIst, formatReadableDate } from "@/lib/utils/date";
 
 export function OpportunityCard({ item }: { item: OpportunityRecord }) {
@@ -14,6 +15,7 @@ export function OpportunityCard({ item }: { item: OpportunityRecord }) {
   const isHindi = language === "hi";
   const displayTitle = isHindi && item.titleHi ? item.titleHi : item.title;
   const displayOrg = isHindi && item.organizationHi ? item.organizationHi : item.organization;
+  const labels = getCategoryActionLabels(item.category, item.isFreeApplication, item.currentStage);
 
   return (
     <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:border-brand-blue/50 hover:shadow-md sm:p-5">
@@ -91,7 +93,7 @@ export function OpportunityCard({ item }: { item: OpportunityRecord }) {
         <span className="flex items-center gap-1 text-xs font-semibold text-brand-emerald">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">
-            {item.isFreeApplication ? (isHindi ? "निःशुल्क आवेदन" : "Free Form") : item.currentStage}
+            {isHindi ? labels.cardStatusHi : labels.cardStatusEn}
           </span>
         </span>
 
@@ -99,7 +101,7 @@ export function OpportunityCard({ item }: { item: OpportunityRecord }) {
           href={`/jobs/${item.slug}`}
           className="inline-flex min-h-[42px] shrink-0 items-center rounded-xl bg-brand-blue px-4 text-xs font-bold text-white hover:bg-brand-blue-dark sm:text-sm"
         >
-          {isHindi ? "विवरण देखें →" : "View Details →"}
+          {isHindi ? labels.cardButtonHi : labels.cardButtonEn}
         </Link>
       </div>
     </article>

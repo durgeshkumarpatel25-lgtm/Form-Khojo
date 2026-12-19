@@ -29,6 +29,7 @@ export function HeroSearchBar({ initialQuery = "" }: { initialQuery?: string }) 
   const [listening, setListening] = useState(false);
   const [voiceMessage, setVoiceMessage] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -36,8 +37,23 @@ export function HeroSearchBar({ initialQuery = "" }: { initialQuery?: string }) 
         setShowDropdown(false);
       }
     }
+    function handleShortcut(e: KeyboardEvent) {
+      if (
+        e.key === "/" &&
+        document.activeElement?.tagName !== "INPUT" &&
+        document.activeElement?.tagName !== "TEXTAREA" &&
+        document.activeElement?.tagName !== "SELECT"
+      ) {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    }
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleShortcut);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleShortcut);
+    };
   }, []);
 
   useEffect(() => {
@@ -134,6 +150,7 @@ export function HeroSearchBar({ initialQuery = "" }: { initialQuery?: string }) 
             aria-hidden="true"
           />
           <input
+            ref={inputRef}
             type="search"
             value={query}
             onFocus={() => setShowDropdown(true)}
@@ -143,8 +160,11 @@ export function HeroSearchBar({ initialQuery = "" }: { initialQuery?: string }) 
             }}
             placeholder={dict.hero.searchPlaceholder}
             aria-label={dict.hero.searchPlaceholder}
-            className="min-h-[48px] w-full rounded-xl bg-transparent pl-10 pr-3 text-base text-slate-900 placeholder:text-slate-500 focus:outline-none"
+            className="min-h-[48px] w-full rounded-xl bg-transparent pl-10 pr-12 text-base text-slate-900 placeholder:text-slate-500 focus:outline-none"
           />
+          <kbd className="pointer-events-none absolute right-3 hidden rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-500 md:inline">
+            /
+          </kbd>
         </div>
 
         <div className="flex items-center gap-2">

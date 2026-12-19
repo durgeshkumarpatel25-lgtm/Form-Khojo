@@ -12,13 +12,14 @@ export const metadata = buildPageMetadata({
 export default function SearchPage({
   searchParams,
 }: {
-  searchParams: { q?: string; category?: string; state?: string };
+  searchParams: { q?: string; category?: string; state?: string; deadlineWindow?: string };
 }) {
   return (
     <SearchWorkspace
       initialQuery={searchParams.q || ""}
       initialCategory={searchParams.category || "all"}
       initialState={searchParams.state || "All"}
+      initialDeadlineWindow={searchParams.deadlineWindow || ""}
     />
   );
 }

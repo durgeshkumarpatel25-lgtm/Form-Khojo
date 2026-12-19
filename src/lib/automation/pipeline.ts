@@ -2,7 +2,7 @@ import { extractOpportunityFromTextWithAi, isGeminiConfigured } from "@/lib/ai/g
 import { repository } from "@/lib/db/repository";
 import { validateSafeExternalUrl } from "@/lib/security/ssrf";
 import type { AutomationJobLog, IngestionSource, OpportunityRecord } from "@/lib/types";
-import { getNowIstIso, isDeadlineExpiredIst } from "@/lib/utils/date";
+import { daysUntilDeadlineIst, getNowIstIso, isDeadlineExpiredIst } from "@/lib/utils/date";
 import { opportunityRecordSchema } from "@/lib/validation/schemas";
 import { sendTelegramAdminAlert } from "./notifications";
 import { recordPrivateSnapshotMetadata } from "./r2-snapshot";
@@ -255,7 +255,8 @@ export async function normalizeLeverJobs(
 export async function parseRssFeedItems(
   xml: string,
   feedUrl: string,
-  sourceId: string
+  sourceId: string,
+  overrideState?: string
 ): Promise<OpportunityRecord[]> {
   const nowIst = getNowIstIso();
   const records: OpportunityRecord[] = [];
@@ -302,7 +303,7 @@ export async function parseRssFeedItems(
       jobType: "full-time",
       advtNumber: "Official RSS Notice",
       shortSummary: `Official update published on ${new URL(feedUrl).hostname} (${isoDate}).`,
-      state: detectIndianStateFromLocation(rawTitle),
+      state: overrideState || detectIndianStateFromLocation(rawTitle),
       qualifications: ["Check Official Notice"],
       eligibleCategories: ["All"],
       eligibleGender: "all",
@@ -332,7 +333,7 @@ export async function parseRssFeedItems(
       sourceId,
       contentHash: hash,
       isSampleData: false,
-      tags: ["rss", "india", detectIndianStateFromLocation(rawTitle).toLowerCase()],
+      tags: ["rss", "india", (overrideState || detectIndianStateFromLocation(rawTitle)).toLowerCase()],
       viewsCount: 0,
     };
 
@@ -566,7 +567,20 @@ export async function runSingleSourceIngestion(source: IngestionSource): Promise
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
-      if (feedUrls.length === 0) {
+
+      let stateFeedEntries: Array<[string, string]> = [];
+      if (process.env.STATE_RSS_FEEDS_JSON) {
+        try {
+          const parsedMap = JSON.parse(process.env.STATE_RSS_FEEDS_JSON) as Record<string, string>;
+          stateFeedEntries = Object.entries(parsedMap).filter(
+            ([st, u]) => Boolean(st && typeof u === "string" && u.startsWith("https://"))
+          );
+        } catch {
+          // Ignore malformed STATE_RSS_FEEDS_JSON
+        }
+      }
+
+      if (feedUrls.length === 0 && stateFeedEntries.length === 0) {
         return {
           id: `log-${Date.now()}-${source.id}`,
           sourceId: source.id,
@@ -579,13 +593,18 @@ export async function runSingleSourceIngestion(source: IngestionSource): Promise
           updatedCount: 0,
           duplicateCount: 0,
           aiTokensUsed: 0,
-          errorMessage: "RSS_FEED_URLS not configured.",
+          errorMessage: "RSS_FEED_URLS or STATE_RSS_FEEDS_JSON not configured.",
         };
       }
       for (const url of feedUrls) {
         const res = await fetchWithRetry(url);
         rawBodyForHash += res.body;
         records.push(...(await parseRssFeedItems(res.body, url, source.id)));
+      }
+      for (const [stateName, url] of stateFeedEntries) {
+        const res = await fetchWithRetry(url);
+        rawBodyForHash += res.body;
+        records.push(...(await parseRssFeedItems(res.body, url, source.id, stateName)));
       }
     } else if (source.kind === "manual") {
       return {
@@ -835,16 +854,21 @@ export async function runAutomationBatch(sourceIds?: string[]): Promise<Automati
   );
 }
 
-export async function checkAndExpireDeadlinesIst(): Promise<{ checked: number; closedCount: number }> {
+export async function checkAndExpireDeadlinesIst(): Promise<{
+  checked: number;
+  closedCount: number;
+  archivedCount: number;
+}> {
   const records = await repository.listOpportunities({ includeUnverified: true });
+  const archiveAfterDays = Math.max(7, Number(process.env.ARCHIVE_AFTER_DAYS || "30"));
   let closedCount = 0;
+  let archivedCount = 0;
 
   for (const item of records) {
-    if (
-      item.currentStage === "Application Open" &&
-      item.applicationDeadline &&
-      isDeadlineExpiredIst(item.applicationDeadline)
-    ) {
+    if (!item.applicationDeadline) continue;
+    const daysRemaining = daysUntilDeadlineIst(item.applicationDeadline);
+
+    if (item.currentStage === "Application Open" && isDeadlineExpiredIst(item.applicationDeadline)) {
       await repository.updateOpportunityById(item.id, {
         currentStage: "Application Closed",
         lifecycleEvents: [
@@ -853,7 +877,7 @@ export async function checkAndExpireDeadlinesIst(): Promise<{ checked: number; c
             id: `evt-close-${Date.now()}`,
             stage: "Application Closed",
             eventDate: item.applicationDeadline,
-            summary: "Application window closed based on verified deadline (Asia/Kolkata).",
+            summary: "Application window closed automatically after deadline (Asia/Kolkata).",
             officialUrl: item.officialWebsiteUrl,
             verifiedAt: getNowIstIso(),
             isVerifiedOfficialEvent: true,
@@ -862,7 +886,19 @@ export async function checkAndExpireDeadlinesIst(): Promise<{ checked: number; c
       });
       closedCount += 1;
     }
+
+    if (
+      daysRemaining !== null &&
+      daysRemaining < -archiveAfterDays &&
+      item.verificationStatus !== "archived"
+    ) {
+      await repository.updateOpportunityById(item.id, {
+        verificationStatus: "archived",
+        currentStage: "Archived",
+      });
+      archivedCount += 1;
+    }
   }
 
-  return { checked: records.length, closedCount };
+  return { checked: records.length, closedCount, archivedCount };
 }
