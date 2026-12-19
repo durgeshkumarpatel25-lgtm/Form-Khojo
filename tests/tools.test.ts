@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   PAY_LEVEL_BASICS,
   SmartAgeCalculator,
+  SmartExamScoreCalculator,
+  SmartIndianNumberFormatter,
   SmartLoanEmiCalculator,
   SmartMarksCalculator,
   SmartPayMatrixEstimator,
@@ -10,10 +12,10 @@ import {
 import { TOOLS_CATALOG } from "@/lib/tools/catalog";
 
 describe("Smart Tool Classes & Catalog", () => {
-  it("exposes 18 unique tools with valid categories and slugs", () => {
-    expect(TOOLS_CATALOG.length).toBe(18);
+  it("exposes 22 unique tools with valid categories and slugs", () => {
+    expect(TOOLS_CATALOG.length).toBe(22);
     const slugs = new Set(TOOLS_CATALOG.map((t) => t.slug));
-    expect(slugs.size).toBe(18);
+    expect(slugs.size).toBe(22);
   });
 
   it("evaluates SmartAgeCalculator with category relaxation rules", () => {
@@ -69,5 +71,26 @@ describe("Smart Tool Classes & Catalog", () => {
 
     const pages = SmartTextAnalyzer.parsePageRanges("1-3, 5, 99", 6);
     expect(pages).toEqual([0, 1, 2, 4]);
+  });
+
+  it("calculates negative marking net score & accuracy via SmartExamScoreCalculator", () => {
+    const res = SmartExamScoreCalculator.evaluate({
+      totalQuestions: 100,
+      correct: 80,
+      wrong: 12,
+      marksPerCorrect: 2,
+      negativePenaltyFraction: 0.25,
+    });
+    expect(res.positiveMarks).toBe(160);
+    expect(res.negativeMarks).toBe(6);
+    expect(res.netScore).toBe(154);
+    expect(res.accuracyPercent).toBe(86.96);
+  });
+
+  it("formats Indian INR Lakh/Crore amounts in words via SmartIndianNumberFormatter", () => {
+    expect(SmartIndianNumberFormatter.formatIndianCurrency(125450)).toBe("₹1,25,450");
+    expect(SmartIndianNumberFormatter.toIndianWordsEn(125450)).toBe(
+      "One Lakh Twenty Five Thousand Four Hundred Fifty Rupees Only"
+    );
   });
 });

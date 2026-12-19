@@ -4,10 +4,11 @@ import React, { useState } from "react";
 import { Download, Printer, Upload } from "lucide-react";
 import { padJpegToExactBytes } from "@/lib/tools/exact-size";
 
-type ExtraPhotoMode = "photo-date-stamper" | "photo-sheet-maker";
+type ExtraPhotoMode = "photo-date-stamper" | "photo-sheet-maker" | "photo-sign-combiner";
 
 export function SmartPhotoExtrasClient({ mode }: { mode: ExtraPhotoMode }) {
   if (mode === "photo-date-stamper") return <PhotoDateStamper />;
+  if (mode === "photo-sign-combiner") return <PhotoSignCombiner />;
   return <PhotoSheetMaker />;
 }
 
@@ -330,6 +331,179 @@ function PhotoSheetMaker() {
             >
               <Printer className="h-4 w-4" /> Print Directly
             </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PhotoSignCombiner() {
+  const [photoSrc, setPhotoSrc] = useState("");
+  const [signSrc, setSignSrc] = useState("");
+  const [layout, setLayout] = useState<"vertical" | "horizontal">("vertical");
+  const [targetKb, setTargetKb] = useState(50);
+  const [outputUrl, setOutputUrl] = useState("");
+  const [outputKb, setOutputKb] = useState(0);
+
+  function loadImage(file: File | undefined, setter: (val: string) => void) {
+    if (!file || !file.type.startsWith("image/")) return;
+    setOutputUrl("");
+    const reader = new FileReader();
+    reader.onload = () => setter(String(reader.result || ""));
+    reader.readAsDataURL(file);
+  }
+
+  async function combineFiles() {
+    if (!photoSrc || !signSrc) return;
+    const pImg = new Image();
+    const sImg = new Image();
+    pImg.src = photoSrc;
+    sImg.src = signSrc;
+    await Promise.all([
+      new Promise((r) => {
+        pImg.onload = r;
+      }),
+      new Promise((r) => {
+        sImg.onload = r;
+      }),
+    ]);
+
+    const canvas = document.createElement("canvas");
+    if (layout === "vertical") {
+      canvas.width = 350;
+      canvas.height = 550;
+    } else {
+      canvas.width = 650;
+      canvas.height = 350;
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (layout === "vertical") {
+      ctx.drawImage(pImg, 25, 20, 300, 370);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.strokeRect(25, 20, 300, 370);
+      ctx.drawImage(sImg, 25, 410, 300, 115);
+      ctx.strokeRect(25, 410, 300, 115);
+    } else {
+      ctx.drawImage(pImg, 20, 20, 260, 310);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.strokeRect(20, 20, 260, 310);
+      ctx.drawImage(sImg, 305, 110, 320, 130);
+      ctx.strokeRect(305, 110, 320, 130);
+    }
+
+    const desiredBytes = Math.max(4096, Math.round(targetKb * 1024));
+    let bestBytes: Uint8Array | null = null;
+    let low = 0.1;
+    let high = 0.98;
+    for (let i = 0; i < 8; i++) {
+      const mid = (low + high) / 2;
+      const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", mid));
+      if (!blob) break;
+      if (blob.size <= desiredBytes) {
+        bestBytes = new Uint8Array(await blob.arrayBuffer());
+        low = mid;
+      } else {
+        high = mid;
+      }
+    }
+    if (!bestBytes) {
+      const fb = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.25));
+      if (fb) bestBytes = new Uint8Array(await fb.arrayBuffer());
+    }
+
+    if (bestBytes) {
+      const exact = padJpegToExactBytes(bestBytes, desiredBytes);
+      const outBlob = new Blob([new Uint8Array(exact)], { type: "image/jpeg" });
+      if (outputUrl) URL.revokeObjectURL(outputUrl);
+      setOutputUrl(URL.createObjectURL(outBlob));
+      setOutputKb(Number((outBlob.size / 1024).toFixed(2)));
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center text-sm font-bold text-brand-blue hover:border-brand-blue">
+          <Upload className="mb-1 h-5 w-5" />
+          <span>{photoSrc ? "Passport Photo Ready ✓" : "1. Upload Passport Photo"}</span>
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => loadImage(e.target.files?.[0], setPhotoSrc)}
+          />
+        </label>
+        <label className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center text-sm font-bold text-brand-emerald hover:border-brand-emerald">
+          <Upload className="mb-1 h-5 w-5" />
+          <span>{signSrc ? "Signature Ready ✓" : "2. Upload Signature"}</span>
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => loadImage(e.target.files?.[0], setSignSrc)}
+          />
+        </label>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label className="block text-xs font-bold text-slate-700">Merge Layout</label>
+          <select
+            value={layout}
+            onChange={(e) => setLayout(e.target.value as "vertical" | "horizontal")}
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
+          >
+            <option value="vertical">Vertical (Photo on Top, Signature Below)</option>
+            <option value="horizontal">Horizontal (Side by Side)</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-slate-700">Exact Target Size (KB)</label>
+          <input
+            type="number"
+            min={10}
+            max={500}
+            value={targetKb}
+            onChange={(e) => setTargetKb(Number(e.target.value))}
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-brand-blue px-3 text-sm font-bold text-brand-blue"
+          />
+        </div>
+      </div>
+
+      <button
+        type="button"
+        disabled={!photoSrc || !signSrc}
+        onClick={combineFiles}
+        className="min-h-[48px] rounded-xl bg-brand-emerald px-6 font-bold text-white hover:bg-brand-emerald-dark disabled:opacity-50"
+      >
+        Combine Photo + Signature ({targetKb} KB)
+      </button>
+
+      {outputUrl && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+          <div className="text-sm font-bold text-emerald-950">
+            Combined Image Ready ({outputKb} KB)
+          </div>
+          <div className="mt-3 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={outputUrl}
+              alt="Combined photo and signature"
+              className="max-h-56 rounded-lg border border-slate-300 bg-white"
+            />
+            <a
+              href={outputUrl}
+              download={`formkhojo-photo-sign-${targetKb}kb.jpg`}
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-brand-blue px-5 font-bold text-white"
+            >
+              <Download className="h-5 w-5" /> Download Combined JPG
+            </a>
           </div>
         </div>
       )}

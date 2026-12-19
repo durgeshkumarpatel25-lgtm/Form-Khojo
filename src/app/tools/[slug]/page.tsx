@@ -79,7 +79,9 @@ export default function ToolDetailPage({ params }: { params: { slug: string } })
       tool.slug === "signature-resizer" ||
       tool.slug === "image-compressor" ? (
         <ImageToolsClient mode={tool.slug} />
-      ) : tool.slug === "photo-date-stamper" || tool.slug === "photo-sheet-maker" ? (
+      ) : tool.slug === "photo-date-stamper" ||
+        tool.slug === "photo-sheet-maker" ||
+        tool.slug === "photo-sign-combiner" ? (
         <SmartPhotoExtrasClient mode={tool.slug} />
       ) : tool.slug === "jpg-to-pdf" ||
         tool.slug === "pdf-compressor" ||
@@ -90,7 +92,9 @@ export default function ToolDetailPage({ params }: { params: { slug: string } })
         tool.slug === "percentage-calculator" ||
         tool.slug === "cgpa-converter" ||
         tool.slug === "salary-estimator" ||
-        tool.slug === "loan-emi-calculator" ? (
+        tool.slug === "loan-emi-calculator" ||
+        tool.slug === "cutoff-percentile-calculator" ||
+        tool.slug === "number-to-words-inr" ? (
         <CalculatorToolsClient mode={tool.slug} />
       ) : (
         <DocumentToolsClient
@@ -100,6 +104,7 @@ export default function ToolDetailPage({ params }: { params: { slug: string } })
               | "resume-builder"
               | "application-letter-generator"
               | "typing-word-counter"
+              | "biodata-generator"
           }
         />
       )}

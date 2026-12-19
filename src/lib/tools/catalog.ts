@@ -140,4 +140,33 @@ export const TOOLS_CATALOG: ToolMeta[] = [
     description: "Count words, characters & reading time with form character-limit checks.",
     category: "Documents",
   },
+  {
+    slug: "photo-sign-combiner",
+    title: "Photo + Signature Combiner",
+    titleHi: "फोटो + हस्ताक्षर मर्जर",
+    description: "Combine passport photo and signature into one single exact-KB JPG for exam portals.",
+    category: "Image",
+    popular: true,
+  },
+  {
+    slug: "cutoff-percentile-calculator",
+    title: "Negative Marking & Score Calculator",
+    titleHi: "नेगेटिव मार्किंग स्कोर कैलकुलेटर",
+    description: "Calculate net exam score, negative marking deduction & accuracy % for SSC/RRB/PSC.",
+    category: "Calculator",
+  },
+  {
+    slug: "number-to-words-inr",
+    title: "INR Number to Words (Lakh/Crore)",
+    titleHi: "रुपये संख्या को शब्दों में बदलें",
+    description: "Convert amounts to Indian Lakh/Crore words for Bank Challan, DD & scholarship forms.",
+    category: "Calculator",
+  },
+  {
+    slug: "biodata-generator",
+    title: "Bio-Data Sheet Maker",
+    titleHi: "बायो-डाटा शीट मेकर",
+    description: "Create a clean printable A4 personal & job bio-data sheet with watermark guides.",
+    category: "Documents",
+  },
 ];

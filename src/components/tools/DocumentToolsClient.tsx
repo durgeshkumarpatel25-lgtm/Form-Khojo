@@ -9,12 +9,14 @@ type DocToolMode =
   | "document-checklist"
   | "resume-builder"
   | "application-letter-generator"
-  | "typing-word-counter";
+  | "typing-word-counter"
+  | "biodata-generator";
 
 export function DocumentToolsClient({ mode }: { mode: DocToolMode }) {
   if (mode === "document-checklist") return <DocumentChecklistTool />;
   if (mode === "resume-builder") return <ResumeBuilderClient />;
   if (mode === "typing-word-counter") return <WordCounterTool />;
+  if (mode === "biodata-generator") return <BiodataGeneratorTool />;
   return <ApplicationLetterTool />;
 }
 
@@ -266,6 +268,77 @@ function StatBox({ label, value }: { label: string; value: string | number }) {
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
       <div className="text-xs font-semibold text-slate-600">{label}</div>
       <div className="mt-0.5 text-lg font-extrabold text-brand-blue">{value}</div>
+    </div>
+  );
+}
+
+function BiodataGeneratorTool() {
+  const [name, setName] = useState("");
+  const [fatherName, setFatherName] = useState("");
+  const [dob, setDob] = useState("");
+  const [gender, setGender] = useState("");
+  const [category, setCategory] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [address, setAddress] = useState("");
+  const [education, setEducation] = useState("");
+  const [languages, setLanguages] = useState("");
+
+  const rows = [
+    ["Full Name", name, "Your Full Name"],
+    ["Father's / Guardian's Name", fatherName, "Father's / Guardian's Name"],
+    ["Date of Birth", dob, "DD-MM-YYYY"],
+    ["Gender", gender, "Male / Female / Other"],
+    ["Category", category, "General / OBC / SC / ST / EWS"],
+    ["Mobile Number", phone, "+91 Mobile Number"],
+    ["Email Address", email, "Email Address"],
+    ["Address", address, "Village/Ward, Post, District, State, PIN"],
+    ["Educational Qualification", education, "Highest Qualification & Board/University"],
+    ["Languages Known", languages, "Hindi, English, Regional"],
+  ] as const;
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="no-print space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+        <h2 className="text-sm font-extrabold uppercase text-brand-blue">Enter Bio-Data Fields</h2>
+        <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full Name" className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+        <input type="text" value={fatherName} onChange={(e) => setFatherName(e.target.value)} placeholder="Father's / Guardian's Name" className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+        <div className="grid grid-cols-2 gap-2">
+          <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className="min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+          <input type="text" value={gender} onChange={(e) => setGender(e.target.value)} placeholder="Gender" className="min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <input type="text" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Category" className="min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+          <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile Number" className="min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+        </div>
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email Address" className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+        <textarea rows={2} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Full Permanent Address" className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" />
+        <input type="text" value={education} onChange={(e) => setEducation(e.target.value)} placeholder="Educational Qualification" className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+        <input type="text" value={languages} onChange={(e) => setLanguages(e.target.value)} placeholder="Languages Known" className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+        <button type="button" onClick={() => window.print()} className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-brand-emerald font-bold text-white">
+          <Printer className="h-4 w-4" /> Print / Save A4 Bio-Data PDF
+        </button>
+      </div>
+
+      <article className="rounded-2xl border border-slate-300 bg-white p-8 shadow-sm">
+        <h2 className="border-b-2 border-brand-blue pb-2 text-center text-xl font-extrabold uppercase tracking-widest text-brand-blue">
+          Bio-Data
+        </h2>
+        <dl className="mt-5 divide-y divide-slate-100 text-sm">
+          {rows.map(([label, val, watermark]) => (
+            <div key={label} className="grid grid-cols-12 gap-2 py-2.5">
+              <dt className="col-span-5 font-bold text-slate-700">{label}</dt>
+              <dd className="col-span-7 text-slate-900">
+                {val ? (
+                  val
+                ) : (
+                  <span className="italic text-slate-400 print:hidden">[{watermark}]</span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </article>
     </div>
   );
 }

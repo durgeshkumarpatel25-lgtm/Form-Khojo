@@ -33,6 +33,7 @@ interface MemoryDatabaseState {
   aiTokensDate: string;
   locks: Map<string, { ownerId: string; expiresAtMs: number }>;
   pushSubscriptions: Array<{ id: string; endpoint: string; keys: Record<string, string>; topics: string[] }>;
+  oppCache?: { expiresAt: number; data: OpportunityRecord[] };
 }
 
 const DEFAULT_SOURCES: IngestionSource[] = [
@@ -226,60 +227,89 @@ function getMemoryDb(): MemoryDatabaseState {
   return globalForDb.__formkhojoMemoryDb;
 }
 
+async function getActiveMongoDb() {
+  const adapter = process.env.DB_ADAPTER || (process.env.MONGODB_URI ? "mongodb" : "memory");
+  if (adapter !== "mongodb") return null;
+  return getMongoDb();
+}
+
 export const repository = {
   async listOpportunities(options?: { includeUnverified?: boolean }): Promise<OpportunityRecord[]> {
     const mode = getDataMode();
-    const adapter = process.env.DB_ADAPTER || "memory";
+    const mem = getMemoryDb();
 
-    if (adapter === "mongodb") {
-      const db = await getMongoDb();
-      if (db) {
-        const query: Filter<OpportunityRecord> = options?.includeUnverified
-          ? {}
-          : { verificationStatus: "verified" };
-        const docs = await db
-          .collection<OpportunityRecord>("opportunities")
-          .find(query, { projection: { _id: 0 } })
-          .sort({ lastVerifiedAt: -1 })
-          .toArray();
-        return mode === "production" ? docs.filter((d) => !d.isSampleData) : docs;
-      }
+    if (!options?.includeUnverified && mem.oppCache && mem.oppCache.expiresAt > Date.now()) {
+      return mem.oppCache.data;
     }
 
-    const mem = getMemoryDb();
-    return mem.opportunities.filter((item) => {
+    const db = await getActiveMongoDb();
+    if (db) {
+      const count = await db.collection("opportunities").estimatedDocumentCount();
+      if (count === 0 && SAMPLE_OPPORTUNITIES.length > 0) {
+        await db
+          .collection<OpportunityRecord>("opportunities")
+          .insertMany(SAMPLE_OPPORTUNITIES.map((o) => ({ ...o })))
+          .catch(() => {});
+      }
+
+      const query: Filter<OpportunityRecord> = options?.includeUnverified
+        ? {}
+        : { verificationStatus: "verified" };
+      const docs = await db
+        .collection<OpportunityRecord>("opportunities")
+        .find(query, { projection: { _id: 0 } })
+        .sort({ lastVerifiedAt: -1 })
+        .toArray();
+      const filtered = mode === "production" ? docs.filter((d) => !d.isSampleData) : docs;
+      if (!options?.includeUnverified) {
+        mem.oppCache = { expiresAt: Date.now() + 60_000, data: filtered };
+      }
+      return filtered;
+    }
+
+    const res = mem.opportunities.filter((item) => {
       if (mode === "production" && item.isSampleData) return false;
       if (!options?.includeUnverified && item.verificationStatus !== "verified") return false;
       return true;
     });
+    if (!options?.includeUnverified) {
+      mem.oppCache = { expiresAt: Date.now() + 60_000, data: res };
+    }
+    return res;
   },
 
   async getOpportunityBySlug(slug: string): Promise<OpportunityRecord | null> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      const doc = await db
+        .collection<OpportunityRecord>("opportunities")
+        .findOne({ slug }, { projection: { _id: 0 } });
+      if (doc) return doc;
+    }
     const list = await this.listOpportunities({ includeUnverified: true });
     return list.find((o) => o.slug === slug) ?? null;
   },
 
   async upsertOpportunity(record: OpportunityRecord): Promise<{ status: "created" | "updated" | "unchanged" }> {
-    const adapter = process.env.DB_ADAPTER || "memory";
-    if (adapter === "mongodb") {
-      const db = await getMongoDb();
-      if (db) {
-        const existing = await db
-          .collection<OpportunityRecord>("opportunities")
-          .findOne({ canonicalKey: record.canonicalKey });
-        if (existing && existing.contentHash === record.contentHash) {
-          return { status: "unchanged" };
-        }
-        await db.collection("opportunities").updateOne(
-          { canonicalKey: record.canonicalKey },
-          { $set: record },
-          { upsert: true }
-        );
-        return { status: existing ? "updated" : "created" };
+    const mem = getMemoryDb();
+    mem.oppCache = undefined;
+
+    const db = await getActiveMongoDb();
+    if (db) {
+      const existing = await db
+        .collection<OpportunityRecord>("opportunities")
+        .findOne({ canonicalKey: record.canonicalKey });
+      if (existing && existing.contentHash === record.contentHash) {
+        return { status: "unchanged" };
       }
+      await db.collection("opportunities").updateOne(
+        { canonicalKey: record.canonicalKey },
+        { $set: record },
+        { upsert: true }
+      );
+      return { status: existing ? "updated" : "created" };
     }
 
-    const mem = getMemoryDb();
     const idx = mem.opportunities.findIndex((o) => o.canonicalKey === record.canonicalKey);
     if (idx === -1) {
       mem.opportunities.unshift(record);
@@ -296,18 +326,17 @@ export const repository = {
     id: string,
     patch: Partial<OpportunityRecord>
   ): Promise<OpportunityRecord | null> {
-    const adapter = process.env.DB_ADAPTER || "memory";
-    if (adapter === "mongodb") {
-      const db = await getMongoDb();
-      if (db) {
-        await db.collection("opportunities").updateOne({ id }, { $set: patch });
-        return (await db
-          .collection<OpportunityRecord>("opportunities")
-          .findOne({ id }, { projection: { _id: 0 } })) as OpportunityRecord | null;
-      }
+    const mem = getMemoryDb();
+    mem.oppCache = undefined;
+
+    const db = await getActiveMongoDb();
+    if (db) {
+      await db.collection("opportunities").updateOne({ id }, { $set: patch });
+      return (await db
+        .collection<OpportunityRecord>("opportunities")
+        .findOne({ id }, { projection: { _id: 0 } })) as OpportunityRecord | null;
     }
 
-    const mem = getMemoryDb();
     const idx = mem.opportunities.findIndex((o) => o.id === id);
     if (idx === -1) return null;
     mem.opportunities[idx] = { ...mem.opportunities[idx], ...patch };
@@ -315,11 +344,32 @@ export const repository = {
   },
 
   async listSources(): Promise<IngestionSource[]> {
-    const mem = getMemoryDb();
-    return mem.sources;
+    const db = await getActiveMongoDb();
+    if (db) {
+      const count = await db.collection("ingestion_sources").estimatedDocumentCount();
+      if (count === 0) {
+        await db
+          .collection<IngestionSource>("ingestion_sources")
+          .insertMany(DEFAULT_SOURCES.map((s) => ({ ...s })))
+          .catch(() => {});
+      }
+      return db
+        .collection<IngestionSource>("ingestion_sources")
+        .find({}, { projection: { _id: 0 } })
+        .sort({ priority: 1 })
+        .toArray();
+    }
+    return getMemoryDb().sources;
   },
 
   async updateSource(id: string, patch: Partial<IngestionSource>): Promise<IngestionSource | null> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      await db.collection("ingestion_sources").updateOne({ id }, { $set: patch });
+      return db
+        .collection<IngestionSource>("ingestion_sources")
+        .findOne({ id }, { projection: { _id: 0 } });
+    }
     const mem = getMemoryDb();
     const idx = mem.sources.findIndex((s) => s.id === id);
     if (idx === -1) return null;
@@ -328,16 +378,49 @@ export const repository = {
   },
 
   async addAutomationLog(log: AutomationJobLog): Promise<void> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      await db.collection<AutomationJobLog>("automation_logs").insertOne({ ...log });
+      return;
+    }
     const mem = getMemoryDb();
     mem.automationLogs.unshift(log);
     if (mem.automationLogs.length > 200) mem.automationLogs.length = 200;
   },
 
   async listAutomationLogs(limit = 30): Promise<AutomationJobLog[]> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      return db
+        .collection<AutomationJobLog>("automation_logs")
+        .find({}, { projection: { _id: 0 } })
+        .sort({ startedAt: -1 })
+        .limit(limit)
+        .toArray();
+    }
     return getMemoryDb().automationLogs.slice(0, limit);
   },
 
   async acquireLock(lockKey: string, ownerId: string, ttlSeconds = 300): Promise<boolean> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
+      try {
+        const res = await db.collection("job_locks").updateOne(
+          {
+            lockKey,
+            $or: [{ expiresAt: { $lte: now } }, { ownerId }],
+          },
+          { $set: { lockKey, ownerId, expiresAt } },
+          { upsert: true }
+        );
+        return res.acknowledged;
+      } catch {
+        return false;
+      }
+    }
+
     const mem = getMemoryDb();
     const now = Date.now();
     const existing = mem.locks.get(lockKey);
@@ -349,6 +432,11 @@ export const repository = {
   },
 
   async releaseLock(lockKey: string, ownerId: string): Promise<void> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      await db.collection("job_locks").deleteOne({ lockKey, ownerId });
+      return;
+    }
     const mem = getMemoryDb();
     const existing = mem.locks.get(lockKey);
     if (existing && existing.ownerId === ownerId) {
@@ -358,26 +446,20 @@ export const repository = {
 
   async findUserByEmail(email: string): Promise<StoredUser | null> {
     const normalized = email.toLowerCase().trim();
-    const adapter = process.env.DB_ADAPTER || "memory";
-    if (adapter === "mongodb") {
-      const db = await getMongoDb();
-      if (db) {
-        return (await db
-          .collection<StoredUser>("users")
-          .findOne({ email: normalized }, { projection: { _id: 0 } })) as StoredUser | null;
-      }
+    const db = await getActiveMongoDb();
+    if (db) {
+      return (await db
+        .collection<StoredUser>("users")
+        .findOne({ email: normalized }, { projection: { _id: 0 } })) as StoredUser | null;
     }
     return getMemoryDb().users.find((u) => u.email === normalized) ?? null;
   },
 
   async createUser(user: StoredUser): Promise<UserProfile> {
     const clean: StoredUser = { ...user, email: user.email.toLowerCase().trim() };
-    const adapter = process.env.DB_ADAPTER || "memory";
-    if (adapter === "mongodb") {
-      const db = await getMongoDb();
-      if (db) {
-        await db.collection<StoredUser>("users").insertOne({ ...clean });
-      }
+    const db = await getActiveMongoDb();
+    if (db) {
+      await db.collection<StoredUser>("users").insertOne({ ...clean });
     } else {
       getMemoryDb().users.push(clean);
     }
@@ -389,16 +471,13 @@ export const repository = {
     id: string,
     patch: Partial<{ savedIds: string[]; tracked: TrackedOpportunity[]; state: string; preferredLanguage: string }>
   ): Promise<UserProfile | null> {
-    const adapter = process.env.DB_ADAPTER || "memory";
-    if (adapter === "mongodb") {
-      const db = await getMongoDb();
-      if (db) {
-        await db.collection("users").updateOne({ id }, { $set: patch });
-        const doc = await db
-          .collection<StoredUser>("users")
-          .findOne({ id }, { projection: { _id: 0, passwordHash: 0 } });
-        return doc as UserProfile | null;
-      }
+    const db = await getActiveMongoDb();
+    if (db) {
+      await db.collection("users").updateOne({ id }, { $set: patch });
+      const doc = await db
+        .collection<StoredUser>("users")
+        .findOne({ id }, { projection: { _id: 0, passwordHash: 0 } });
+      return doc as UserProfile | null;
     }
     const mem = getMemoryDb();
     const idx = mem.users.findIndex((u) => u.id === id);
@@ -409,13 +488,10 @@ export const repository = {
   },
 
   async deleteUserById(id: string): Promise<boolean> {
-    const adapter = process.env.DB_ADAPTER || "memory";
-    if (adapter === "mongodb") {
-      const db = await getMongoDb();
-      if (db) {
-        const res = await db.collection("users").deleteOne({ id });
-        return res.deletedCount > 0;
-      }
+    const db = await getActiveMongoDb();
+    if (db) {
+      const res = await db.collection("users").deleteOne({ id });
+      return res.deletedCount > 0;
     }
     const mem = getMemoryDb();
     const before = mem.users.length;
@@ -424,29 +500,72 @@ export const repository = {
   },
 
   async addFeedback(entry: FeedbackSubmission): Promise<void> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      await db.collection<FeedbackSubmission>("feedback_submissions").insertOne({ ...entry });
+      return;
+    }
     getMemoryDb().feedback.unshift(entry);
   },
 
   async listFeedback(): Promise<FeedbackSubmission[]> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      return db
+        .collection<FeedbackSubmission>("feedback_submissions")
+        .find({}, { projection: { _id: 0 } })
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .toArray();
+    }
     return getMemoryDb().feedback;
   },
 
   async addAuditLog(entry: AuditLogEntry): Promise<void> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      await db.collection<AuditLogEntry>("audit_logs").insertOne({ ...entry });
+      return;
+    }
     getMemoryDb().auditLogs.unshift(entry);
   },
 
   async listAuditLogs(limit = 50): Promise<AuditLogEntry[]> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      return db
+        .collection<AuditLogEntry>("audit_logs")
+        .find({}, { projection: { _id: 0 } })
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .toArray();
+    }
     return getMemoryDb().auditLogs.slice(0, limit);
   },
 
   async recordAiTokens(tokens: number): Promise<{ allowed: boolean; usedToday: number; limit: number }> {
-    const mem = getMemoryDb();
     const today = getNowIstIso().slice(0, 10);
+    const limit = Number(process.env.AI_DAILY_TOKEN_LIMIT || "150000");
+    const db = await getActiveMongoDb();
+    if (db) {
+      const existing = await db.collection<{ date: string; used: number }>("ai_usage").findOne({ date: today });
+      const usedToday = existing?.used ?? 0;
+      if (usedToday + tokens > limit) {
+        return { allowed: false, usedToday, limit };
+      }
+      await db.collection("ai_usage").updateOne(
+        { date: today },
+        { $inc: { used: tokens }, $setOnInsert: { date: today } },
+        { upsert: true }
+      );
+      return { allowed: true, usedToday: usedToday + tokens, limit };
+    }
+
+    const mem = getMemoryDb();
     if (mem.aiTokensDate !== today) {
       mem.aiTokensDate = today;
       mem.aiTokensToday = 0;
     }
-    const limit = Number(process.env.AI_DAILY_TOKEN_LIMIT || "150000");
     if (mem.aiTokensToday + tokens > limit) {
       return { allowed: false, usedToday: mem.aiTokensToday, limit };
     }
@@ -455,16 +574,20 @@ export const repository = {
   },
 
   async getAiTokenUsage(): Promise<{ usedToday: number; limit: number }> {
-    const mem = getMemoryDb();
     const today = getNowIstIso().slice(0, 10);
+    const limit = Number(process.env.AI_DAILY_TOKEN_LIMIT || "150000");
+    const db = await getActiveMongoDb();
+    if (db) {
+      const doc = await db.collection<{ date: string; used: number }>("ai_usage").findOne({ date: today });
+      return { usedToday: doc?.used ?? 0, limit };
+    }
+
+    const mem = getMemoryDb();
     if (mem.aiTokensDate !== today) {
       mem.aiTokensDate = today;
       mem.aiTokensToday = 0;
     }
-    return {
-      usedToday: mem.aiTokensToday,
-      limit: Number(process.env.AI_DAILY_TOKEN_LIMIT || "150000"),
-    };
+    return { usedToday: mem.aiTokensToday, limit };
   },
 
   async addPushSubscription(sub: {
@@ -473,6 +596,15 @@ export const repository = {
     keys: Record<string, string>;
     topics: string[];
   }): Promise<void> {
+    const db = await getActiveMongoDb();
+    if (db) {
+      await db.collection("push_subscriptions").updateOne(
+        { endpoint: sub.endpoint },
+        { $set: sub },
+        { upsert: true }
+      );
+      return;
+    }
     const mem = getMemoryDb();
     const existing = mem.pushSubscriptions.findIndex((s) => s.endpoint === sub.endpoint);
     if (existing >= 0) mem.pushSubscriptions[existing] = sub;

@@ -8,21 +8,21 @@ export function SiteFooter() {
   const { dict } = useFormKhojo();
 
   return (
-    <footer className="no-print mt-16 border-t border-slate-200 bg-slate-50 text-slate-800">
-      <div className="mx-auto max-w-7xl px-4 py-10">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+    <footer className="no-print mt-16 w-full border-t border-slate-200 bg-slate-50 text-slate-800">
+      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="text-xl font-extrabold text-brand-blue">
               Form<span className="text-brand-emerald">Khojo</span>
             </div>
             <p className="mt-1 text-sm font-semibold text-slate-700">{dict.tagline}</p>
-            <p className="mt-3 text-sm text-slate-600">{dict.disclaimerHi}</p>
-            <p className="mt-2 text-xs text-slate-600">{dict.disclaimerEn}</p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-600">{dict.disclaimerEn}</p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">{dict.disclaimerHi}</p>
           </div>
 
           <div>
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
-              Quick Sections
+              Opportunities
             </h2>
             <ul className="mt-3 space-y-2 text-sm">
               <li>
@@ -46,13 +46,13 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/tools" className="hover:text-brand-blue hover:underline">
-                  Free Online Tools
+                <Link href="/admit-cards" className="hover:text-brand-blue hover:underline">
+                  Admit Cards &amp; Results
                 </Link>
               </li>
               <li>
-                <Link href="/eligibility-checker" className="hover:text-brand-blue hover:underline">
-                  AI Eligibility Checker
+                <Link href="/answer-keys" className="hover:text-brand-blue hover:underline">
+                  Answer Keys
                 </Link>
               </li>
             </ul>
@@ -60,7 +60,45 @@ export function SiteFooter() {
 
           <div>
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
-              Trust, Safety & Legal
+              Free Smart Tools
+            </h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li>
+                <Link href="/tools/photo-resizer" className="hover:text-brand-blue hover:underline">
+                  Exact-KB Photo Resizer
+                </Link>
+              </li>
+              <li>
+                <Link href="/tools/jpg-to-pdf" className="hover:text-brand-blue hover:underline">
+                  Image to A4 PDF
+                </Link>
+              </li>
+              <li>
+                <Link href="/tools/resume-builder" className="hover:text-brand-blue hover:underline">
+                  Pro Resume Builder
+                </Link>
+              </li>
+              <li>
+                <Link href="/tools/age-calculator" className="hover:text-brand-blue hover:underline">
+                  Exam Age Calculator
+                </Link>
+              </li>
+              <li>
+                <Link href="/eligibility-checker" className="hover:text-brand-blue hover:underline">
+                  AI Eligibility Checker
+                </Link>
+              </li>
+              <li>
+                <Link href="/tools" className="font-bold text-brand-emerald hover:underline">
+                  All 22 Tools →
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900">
+              Trust, Safety &amp; Legal
             </h2>
             <ul className="mt-3 space-y-2 text-sm">
               <li>

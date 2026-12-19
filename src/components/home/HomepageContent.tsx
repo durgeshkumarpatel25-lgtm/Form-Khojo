@@ -107,7 +107,7 @@ export function HomepageContent({ opportunities }: { opportunities: OpportunityR
               <span>
                 {isHindi
                   ? "100% मुफ़्त • बिना लॉगिन खोज • केवल आधिकारिक लिंक"
-                  : "All-India Platform • No Login Required • 18 Smart Free Tools"}
+                  : `All-India Platform • No Login Required • ${TOOLS_CATALOG.length} Smart Free Tools`}
               </span>
             </div>
 
@@ -163,7 +163,7 @@ export function HomepageContent({ opportunities }: { opportunities: OpportunityR
             href="/tools"
             className="text-xs font-bold text-brand-emerald hover:underline sm:text-sm"
           >
-            {isHindi ? "सभी 18 टूल्स देखें →" : "Explore All 18 Smart Tools →"}
+            {isHindi ? `सभी ${TOOLS_CATALOG.length} टूल्स देखें →` : `Explore All ${TOOLS_CATALOG.length} Smart Tools →`}
           </Link>
         </div>
 

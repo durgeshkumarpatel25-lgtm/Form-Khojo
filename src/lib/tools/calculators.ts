@@ -213,3 +213,114 @@ export class SmartTextAnalyzer {
     return Array.from(indices).sort((a, b) => a - b);
   }
 }
+
+export class SmartExamScoreCalculator {
+  static evaluate(params: {
+    totalQuestions: number;
+    correct: number;
+    wrong: number;
+    marksPerCorrect: number;
+    negativePenaltyFraction: number;
+  }): {
+    attempted: number;
+    unattempted: number;
+    positiveMarks: number;
+    negativeMarks: number;
+    netScore: number;
+    maxScore: number;
+    percentage: number;
+    accuracyPercent: number;
+  } {
+    const total = Math.max(1, Math.round(params.totalQuestions));
+    const correct = Math.max(0, Math.min(total, Math.round(params.correct)));
+    const wrong = Math.max(0, Math.min(total - correct, Math.round(params.wrong)));
+    const attempted = correct + wrong;
+    const unattempted = Math.max(0, total - attempted);
+    const marksPerQ = Math.max(0, params.marksPerCorrect);
+    const penalty = marksPerQ * Math.max(0, params.negativePenaltyFraction);
+
+    const positiveMarks = Number((correct * marksPerQ).toFixed(2));
+    const negativeMarks = Number((wrong * penalty).toFixed(2));
+    const netScore = Number((positiveMarks - negativeMarks).toFixed(2));
+    const maxScore = Number((total * marksPerQ).toFixed(2));
+    const percentage = maxScore > 0 ? Number(((netScore / maxScore) * 100).toFixed(2)) : 0;
+    const accuracyPercent = attempted > 0 ? Number(((correct / attempted) * 100).toFixed(2)) : 0;
+
+    return {
+      attempted,
+      unattempted,
+      positiveMarks,
+      negativeMarks,
+      netScore,
+      maxScore,
+      percentage,
+      accuracyPercent,
+    };
+  }
+}
+
+const ONES_EN = [
+  "",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+  "Thirteen",
+  "Fourteen",
+  "Fifteen",
+  "Sixteen",
+  "Seventeen",
+  "Eighteen",
+  "Nineteen",
+];
+const TENS_EN = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+function twoDigitsEn(n: number): string {
+  if (n < 20) return ONES_EN[n];
+  return `${TENS_EN[Math.floor(n / 10)]}${n % 10 ? ` ${ONES_EN[n % 10]}` : ""}`.trim();
+}
+
+function threeDigitsEn(n: number): string {
+  const h = Math.floor(n / 100);
+  const rem = n % 100;
+  return `${h ? `${ONES_EN[h]} Hundred` : ""}${h && rem ? " " : ""}${rem ? twoDigitsEn(rem) : ""}`.trim();
+}
+
+export class SmartIndianNumberFormatter {
+  static formatIndianCurrency(amount: number): string {
+    const clean = Math.max(0, Math.floor(amount));
+    return `₹${clean.toLocaleString("en-IN")}`;
+  }
+
+  static toIndianWordsEn(amount: number): string {
+    const n = Math.max(0, Math.floor(amount));
+    if (n === 0) return "Zero Rupees Only";
+    const crore = Math.floor(n / 10_000_000);
+    const lakh = Math.floor((n % 10_000_000) / 100_000);
+    const thousand = Math.floor((n % 100_000) / 1000);
+    const rest = n % 1000;
+
+    const parts: string[] = [];
+    if (crore > 0) parts.push(`${this.toRawWordsEn(crore)} Crore`);
+    if (lakh > 0) parts.push(`${twoDigitsEn(lakh)} Lakh`);
+    if (thousand > 0) parts.push(`${twoDigitsEn(thousand)} Thousand`);
+    if (rest > 0) parts.push(threeDigitsEn(rest));
+    return `${parts.join(" ")} Rupees Only`;
+  }
+
+  private static toRawWordsEn(n: number): string {
+    if (n < 100) return twoDigitsEn(n);
+    if (n < 1000) return threeDigitsEn(n);
+    const thousand = Math.floor(n / 1000);
+    const rem = n % 1000;
+    return `${twoDigitsEn(thousand)} Thousand${rem ? ` ${threeDigitsEn(rem)}` : ""}`;
+  }
+}

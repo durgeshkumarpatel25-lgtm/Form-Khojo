@@ -342,6 +342,82 @@ export async function parseRssFeedItems(
   return records;
 }
 
+export async function normalizeDataGovRecords(
+  resourceId: string,
+  rows: Array<Record<string, unknown>>,
+  sourceId: string
+): Promise<OpportunityRecord[]> {
+  const nowIst = getNowIstIso();
+  const records: OpportunityRecord[] = [];
+  for (let idx = 0; idx < Math.min(rows.length, 25); idx++) {
+    const row = rows[idx];
+    const title = String(
+      row.title || row.scheme_name || row.post_name || row.name || ""
+    ).trim();
+    const urlCandidate = String(row.url || row.official_url || row.link || "").trim();
+    if (!title || !urlCandidate.startsWith("https://")) continue;
+
+    const org = String(row.department || row.organization || row.ministry || "Government of India").trim();
+    const state = detectIndianStateFromLocation(String(row.state || title));
+    const hash = await sha256Hex(`datagov|${resourceId}|${title}|${urlCandidate}`);
+    const candidate: OpportunityRecord = {
+      id: `dg-${resourceId.slice(0, 8)}-${hash.slice(0, 8)}`,
+      slug: `${slugify(title)}-${hash.slice(0, 6)}`,
+      canonicalKey: `datagov|${resourceId}|${hash.slice(0, 14)}`,
+      title: title.slice(0, 220),
+      organization: org.slice(0, 150),
+      category: title.toLowerCase().includes("scholar")
+        ? "scholarships"
+        : title.toLowerCase().includes("scheme") || title.toLowerCase().includes("yojana")
+          ? "schemes"
+          : "government-jobs",
+      sector: "government",
+      jobType: "scheme",
+      advtNumber: `OGD-${resourceId.slice(0, 12)}`,
+      shortSummary: String(row.description || row.summary || `${title} — Official Open Government Dataset record.`).slice(0, 500),
+      state,
+      qualifications: ["Check Official Portal"],
+      eligibleCategories: ["All"],
+      eligibleGender: "all",
+      salaryOrBenefit: String(row.benefit || row.salary || "As per Official Notice").slice(0, 200),
+      applicationFeeSummary: "Check Official Portal",
+      isFreeApplication: true,
+      importantDates: [{ label: "Dataset Synced", date: nowIst.slice(0, 10) }],
+      applicationDeadline:
+        typeof row.last_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.last_date)
+          ? row.last_date
+          : undefined,
+      selectionProcess: ["As per Official Guidelines"],
+      requiredDocuments: ["As per Official Guidelines"],
+      howToApplySteps: ["Open the verified official website link to review eligibility and apply."],
+      officialWebsiteUrl: urlCandidate,
+      officialApplyUrl: urlCandidate,
+      lastVerifiedAt: nowIst,
+      verificationStatus: "verified",
+      currentStage: "Notification Released",
+      lifecycleEvents: [
+        {
+          id: `evt-dg-${hash.slice(0, 8)}`,
+          stage: "Notification Released",
+          eventDate: nowIst.slice(0, 10),
+          summary: "Imported from official data.gov.in open dataset.",
+          officialUrl: urlCandidate,
+          verifiedAt: nowIst,
+          isVerifiedOfficialEvent: true,
+        },
+      ],
+      sourceId,
+      contentHash: hash,
+      isSampleData: false,
+      tags: ["data.gov.in", state.toLowerCase()],
+      viewsCount: 0,
+    };
+    const validated = opportunityRecordSchema.safeParse(candidate);
+    if (validated.success) records.push(validated.data);
+  }
+  return records;
+}
+
 export async function runSingleSourceIngestion(source: IngestionSource): Promise<AutomationJobLog> {
   const startedAt = getNowIstIso();
   const lockOwner = `runner-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -480,6 +556,10 @@ export async function runSingleSourceIngestion(source: IngestionSource): Promise
           )}&format=json&limit=25`
         );
         rawBodyForHash += res.body;
+        const parsed = JSON.parse(res.body) as { records?: Array<Record<string, unknown>> };
+        if (Array.isArray(parsed.records)) {
+          records.push(...(await normalizeDataGovRecords(rid, parsed.records, source.id)));
+        }
       }
     } else if (source.id === "src-rss-india") {
       const feedUrls = (process.env.RSS_FEED_URLS || "")
@@ -568,11 +648,80 @@ export async function runSingleSourceIngestion(source: IngestionSource): Promise
         sourceId: source.id,
         contentHash: hash,
         byteLength: rawBodyForHash.length,
+        payloadText: rawBodyForHash.slice(0, 200_000),
       });
 
       if (isGeminiConfigured()) {
-        await extractOpportunityFromTextWithAi(rawBodyForHash, source.endpointUrl);
+        const aiExtracted = await extractOpportunityFromTextWithAi(
+          rawBodyForHash,
+          source.endpointUrl
+        );
         aiTokensUsed = 1200;
+        if (aiExtracted && typeof aiExtracted.title === "string" && aiExtracted.title.length >= 5) {
+          const nowIst = getNowIstIso();
+          const candidate: OpportunityRecord = {
+            id: `ai-${source.id}-${hash.slice(0, 10)}`,
+            slug: `${slugify(aiExtracted.title)}-${hash.slice(0, 6)}`,
+            canonicalKey: `ai|${source.id}|${hash.slice(0, 16)}`,
+            title: aiExtracted.title.slice(0, 220),
+            organization:
+              typeof aiExtracted.organization === "string" && aiExtracted.organization.length >= 2
+                ? aiExtracted.organization
+                : source.name,
+            category: source.category,
+            sector: "government",
+            jobType: "full-time",
+            advtNumber:
+              typeof aiExtracted.advtNumber === "string" && aiExtracted.advtNumber
+                ? aiExtracted.advtNumber
+                : "Official Notice",
+            shortSummary:
+              typeof aiExtracted.shortSummary === "string" && aiExtracted.shortSummary.length >= 10
+                ? aiExtracted.shortSummary
+                : `Extracted update from ${source.name}.`,
+            state: detectIndianStateFromLocation(aiExtracted.title),
+            qualifications: Array.isArray(aiExtracted.qualifications) && aiExtracted.qualifications.length > 0
+              ? aiExtracted.qualifications.map(String)
+              : ["Check Official Notice"],
+            eligibleCategories: ["All"],
+            eligibleGender: "all",
+            salaryOrBenefit: "As per Official Notice",
+            applicationFeeSummary: "Check Official Notice",
+            isFreeApplication: true,
+            importantDates: [{ label: "Extracted On", date: nowIst.slice(0, 10) }],
+            applicationDeadline:
+              typeof aiExtracted.applicationDeadline === "string" &&
+              /^\d{4}-\d{2}-\d{2}$/.test(aiExtracted.applicationDeadline)
+                ? aiExtracted.applicationDeadline
+                : undefined,
+            selectionProcess: ["As per Official Notification"],
+            requiredDocuments: ["As per Official Notification"],
+            howToApplySteps: ["Verify details on the official website before applying."],
+            officialWebsiteUrl: source.endpointUrl,
+            officialApplyUrl: source.endpointUrl,
+            lastVerifiedAt: nowIst,
+            verificationStatus: "pending_review",
+            currentStage: "Notification Released",
+            lifecycleEvents: [
+              {
+                id: `evt-ai-${hash.slice(0, 8)}`,
+                stage: "Notification Released",
+                eventDate: nowIst.slice(0, 10),
+                summary: "AI-structured draft queued for admin verification.",
+                officialUrl: source.endpointUrl,
+                verifiedAt: nowIst,
+                isVerifiedOfficialEvent: false,
+              },
+            ],
+            sourceId: source.id,
+            contentHash: hash,
+            isSampleData: false,
+            tags: ["ai-extracted", source.category],
+            viewsCount: 0,
+          };
+          const validated = opportunityRecordSchema.safeParse(candidate);
+          if (validated.success) records.push(validated.data);
+        }
       }
     }
 

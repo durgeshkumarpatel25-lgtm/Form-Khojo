@@ -1,10 +1,17 @@
 {
-  "name": "FormKhojo — एक खोज, हजारों अवसर।",
+  "name": "FormKhojo — One Search, Thousands of Opportunities",
   "short_name": "FormKhojo",
-  "description": "Indian citizen digital assistance platform for jobs, schemes, scholarships, results & free browser tools.",
+  "description": "Indian citizen digital assistance platform for jobs, schemes, scholarships, results & 22 free browser tools.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0F3D7A",
-  "lang": "hi-IN"
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "/images/icon-192.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
 }

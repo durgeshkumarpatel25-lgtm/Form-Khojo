@@ -13,7 +13,7 @@ export function MobileBottomNav() {
   const items = [
     { href: "/", label: dict.nav.home, icon: Home },
     { href: "/search", label: dict.nav.search, icon: Search },
-    { href: "/eligibility-checker", label: dict.nav.eligibility, icon: Sparkles },
+    { href: "/eligibility-checker", label: "Eligibility", icon: Sparkles },
     { href: "/tools", label: dict.nav.tools, icon: Wrench },
     { href: "/dashboard", label: dict.nav.saved, icon: Bookmark, badge: savedIds.length },
   ];
@@ -21,9 +21,9 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile Quick Navigation"
-      className="no-print fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] backdrop-blur lg:hidden"
+      className="no-print fixed bottom-0 left-0 right-0 z-40 w-full border-t border-slate-200 bg-white/95 shadow-[0_-2px_10px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5">
+      <div className="grid w-full grid-cols-5">
         {items.map((item) => {
           const Icon = item.icon;
           const active =
@@ -32,10 +32,10 @@ export function MobileBottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-bold transition-colors ${
+              className={`relative flex min-h-[58px] w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-bold transition-colors ${
                 active
-                  ? "text-brand-blue bg-blue-50/70"
-                  : "text-slate-600 hover:text-brand-blue"
+                  ? "bg-blue-50/80 text-brand-blue"
+                  : "text-slate-700 hover:text-brand-blue"
               }`}
             >
               <div className="relative">

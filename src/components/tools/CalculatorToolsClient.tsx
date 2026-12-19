@@ -5,6 +5,8 @@ import { Plus, Trash2 } from "lucide-react";
 import {
   PAY_LEVEL_BASICS,
   SmartAgeCalculator,
+  SmartExamScoreCalculator,
+  SmartIndianNumberFormatter,
   SmartLoanEmiCalculator,
   SmartMarksCalculator,
   SmartPayMatrixEstimator,
@@ -16,13 +18,17 @@ type CalcMode =
   | "percentage-calculator"
   | "cgpa-converter"
   | "salary-estimator"
-  | "loan-emi-calculator";
+  | "loan-emi-calculator"
+  | "cutoff-percentile-calculator"
+  | "number-to-words-inr";
 
 export function CalculatorToolsClient({ mode }: { mode: CalcMode }) {
   if (mode === "age-calculator") return <AgeCalculator />;
   if (mode === "percentage-calculator") return <PercentageCalculator />;
   if (mode === "cgpa-converter") return <CgpaConverter />;
   if (mode === "salary-estimator") return <SalaryEstimator />;
+  if (mode === "cutoff-percentile-calculator") return <ExamScoreCalculator />;
+  if (mode === "number-to-words-inr") return <NumberToWordsTool />;
   return <LoanEmiCalculator />;
 }
 
@@ -475,6 +481,136 @@ function LoanEmiCalculator() {
             ₹{emi.totalPayment.toLocaleString("en-IN")}
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function ExamScoreCalculator() {
+  const [totalQuestions, setTotalQuestions] = useState(100);
+  const [correct, setCorrect] = useState(72);
+  const [wrong, setWrong] = useState(18);
+  const [marksPerCorrect, setMarksPerCorrect] = useState(2);
+  const [negativePenaltyFraction, setNegativePenaltyFraction] = useState(0.25);
+
+  const res = useMemo(
+    () =>
+      SmartExamScoreCalculator.evaluate({
+        totalQuestions,
+        correct,
+        wrong,
+        marksPerCorrect,
+        negativePenaltyFraction,
+      }),
+    [totalQuestions, correct, wrong, marksPerCorrect, negativePenaltyFraction]
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div>
+          <label className="block text-xs font-bold text-slate-700">Total Questions</label>
+          <input
+            type="number"
+            min={1}
+            value={totalQuestions}
+            onChange={(e) => setTotalQuestions(Number(e.target.value))}
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-slate-700">Correct Answers</label>
+          <input
+            type="number"
+            min={0}
+            value={correct}
+            onChange={(e) => setCorrect(Number(e.target.value))}
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-slate-700">Wrong Answers</label>
+          <input
+            type="number"
+            min={0}
+            value={wrong}
+            onChange={(e) => setWrong(Number(e.target.value))}
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-slate-700">Marks per Correct</label>
+          <input
+            type="number"
+            step="0.5"
+            min={0.5}
+            value={marksPerCorrect}
+            onChange={(e) => setMarksPerCorrect(Number(e.target.value))}
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm"
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="block text-xs font-bold text-slate-700">Negative Marking Ratio</label>
+          <select
+            value={negativePenaltyFraction}
+            onChange={(e) => setNegativePenaltyFraction(Number(e.target.value))}
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
+          >
+            <option value={0}>No Negative Marking (0)</option>
+            <option value={0.25}>1/4th (0.25 — SSC CGL/CHSL/Bank)</option>
+            <option value={0.3333}>1/3rd (0.33 — UPSC / RRB)</option>
+            <option value={0.5}>1/2 (0.50)</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:grid-cols-4">
+        <div>
+          <div className="text-xs font-semibold text-slate-600">Net Score</div>
+          <div className="text-2xl font-extrabold text-brand-emerald">
+            {res.netScore} / {res.maxScore}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs font-semibold text-slate-600">Score %</div>
+          <div className="text-xl font-extrabold text-brand-blue">{res.percentage}%</div>
+        </div>
+        <div>
+          <div className="text-xs font-semibold text-slate-600">Accuracy</div>
+          <div className="text-xl font-extrabold text-slate-900">{res.accuracyPercent}%</div>
+        </div>
+        <div>
+          <div className="text-xs font-semibold text-slate-600">Deducted Marks</div>
+          <div className="text-xl font-extrabold text-rose-700">-{res.negativeMarks}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NumberToWordsTool() {
+  const [amount, setAmount] = useState<number>(45850);
+  const formatted = useMemo(() => SmartIndianNumberFormatter.formatIndianCurrency(amount), [amount]);
+  const wordsEn = useMemo(() => SmartIndianNumberFormatter.toIndianWordsEn(amount), [amount]);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <label className="block text-sm font-bold text-slate-800">Enter Amount in INR (₹)</label>
+        <input
+          type="number"
+          min={0}
+          value={amount}
+          onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))}
+          className="mt-1 min-h-[48px] w-full rounded-xl border border-brand-blue px-3 text-lg font-bold"
+        />
+      </div>
+
+      <div className="rounded-2xl border border-brand-blue/30 bg-brand-blue-light p-6 space-y-2">
+        <div className="text-xs font-bold uppercase text-brand-blue">Indian Number Format</div>
+        <div className="text-3xl font-extrabold text-slate-900">{formatted}</div>
+        <div className="pt-2 text-xs font-bold uppercase text-slate-600">In Words (For Challan / DD / Forms)</div>
+        <div className="text-lg font-bold text-brand-emerald">{wordsEn}</div>
       </div>
     </div>
   );

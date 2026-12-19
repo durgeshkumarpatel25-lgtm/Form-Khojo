@@ -1,6 +1,10 @@
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { normalizeLeverJobs, parseRssFeedItems } from "@/lib/automation/pipeline";
+import {
+  normalizeDataGovRecords,
+  normalizeLeverJobs,
+  parseRssFeedItems,
+} from "@/lib/automation/pipeline";
 import { buildToolJsonLd } from "@/lib/seo/jsonld";
 import { padJpegToExactBytes, savePdfAtTargetBytes } from "@/lib/tools/exact-size";
 
@@ -61,6 +65,25 @@ describe("Exact-KB Engine, Automation Feeds & Tool SEO", () => {
     expect(parsed.length).toBe(1);
     expect(parsed[0].category).toBe("results");
     expect(parsed[0].state).toBe("Chhattisgarh");
+  });
+
+  it("maps data.gov.in open dataset rows into verified OpportunityRecords", async () => {
+    const rows = await normalizeDataGovRecords(
+      "res-1234",
+      [
+        {
+          title: "Chhattisgarh Post-Matric Scholarship Portal",
+          department: "Tribal & Scheduled Caste Development",
+          state: "Chhattisgarh",
+          url: "https://scholarships.gov.in",
+          last_date: "2027-01-31",
+        },
+      ],
+      "src-datagov"
+    );
+    expect(rows.length).toBe(1);
+    expect(rows[0].category).toBe("scholarships");
+    expect(rows[0].state).toBe("Chhattisgarh");
   });
 
   it("builds WebApplication JSON-LD for free tools", () => {
