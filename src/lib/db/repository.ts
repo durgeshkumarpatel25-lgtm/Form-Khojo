@@ -1,3 +1,4 @@
+import type { Filter } from "mongodb";
 import { SAMPLE_OPPORTUNITIES } from "@/data/sample-opportunities";
 import type {
   AuditLogEntry,
@@ -233,7 +234,9 @@ export const repository = {
     if (adapter === "mongodb") {
       const db = await getMongoDb();
       if (db) {
-        const query = options?.includeUnverified ? {} : { verificationStatus: "verified" };
+        const query: Filter<OpportunityRecord> = options?.includeUnverified
+          ? {}
+          : { verificationStatus: "verified" };
         const docs = await db
           .collection<OpportunityRecord>("opportunities")
           .find(query, { projection: { _id: 0 } })
@@ -373,7 +376,7 @@ export const repository = {
     if (adapter === "mongodb") {
       const db = await getMongoDb();
       if (db) {
-        await db.collection("users").insertOne(clean);
+        await db.collection<StoredUser>("users").insertOne({ ...clean });
       }
     } else {
       getMemoryDb().users.push(clean);
